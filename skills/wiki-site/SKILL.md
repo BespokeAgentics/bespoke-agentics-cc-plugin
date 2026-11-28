@@ -16,6 +16,7 @@ from it and never edited by hand.
   (platforms, the org section, the log) stay in.
 - `title` (optional) — shown in the header. Default: "Project wiki", or "{client} wiki" when scoped.
 - `open` (optional, default `false`) — open the result in the browser when done.
+- `serve` (optional) — instead of writing a file, start a local live view (default port 4173).
 
 ## Build
 
@@ -30,8 +31,32 @@ It prints one JSON line: the output path, page count, link count, broken-link co
 Exit code 2 means the wiki folder is missing or holds no pages for that scope; report the message
 and stop. It needs Python 3.9 or later and nothing else.
 
-With `open: true`, open the file: `open <out>/index.html` on macOS, `xdg-open` on Linux, `start` on
-Windows.
+With `open: true`, add `--open` to the command; it opens the result in the default browser.
+
+### A live view instead of a file
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/wiki-site/scripts/build_site.py" --wiki <wiki-dir> --serve [port] --open
+```
+
+This serves the site at `http://127.0.0.1:4173` (or the port given), writes no file, and rebuilds
+when a wiki page changes: the reader refreshes the browser to see the edit. It listens on this
+machine only. It runs until stopped, so start it in the background and tell the user the address and
+how to stop it. Use it when someone wants to browse while the wiki is being edited; build a file
+when the copy is to be sent or published.
+
+### Putting the viewer in the project
+
+```bash
+python3 "${CLAUDE_PLUGIN_ROOT}/skills/wiki-site/scripts/build_site.py" --wiki <wiki-dir> --install <project-root>
+```
+
+This copies the generator into `<project-root>/.claude/wiki/`, so the project can show its wiki
+without this plugin installed. If the project root has a `package.json`, it adds two scripts —
+`wiki` (start the live view and open it) and `wiki:build` (write `./wiki-site/index.html`) — and
+leaves an existing script of the same name alone. It adds `wiki-site/` to `.gitignore` if that file
+exists. It prints what it did as one JSON line; relay any script it kept instead of replacing.
+`/wiki:init` runs this for a new wiki.
 
 ## What the reader gets
 
@@ -41,7 +66,8 @@ Windows.
   properties panel; a graph of the pages it links to and from; the list of pages that link to it.
 - **Lists** — every page of a type as a sortable, filterable table. **Search** covers titles,
   frontmatter and body text. **Broken links** lists wiki-links that name no page.
-- Light and dark themes follow the reader's system. It works on a phone and prints cleanly.
+- Light and dark themes: the page starts in the reader's system theme, and a button in the header
+  switches it and remembers the choice. It works on a phone and prints cleanly.
 
 The file loads nothing from the network, so it can be opened from disk, emailed, or served as a
 static file by any host.

@@ -6,6 +6,15 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>{{TITLE}}</title>
+<script>
+/* Set the theme before the first paint: the reader's saved choice, else the system's. */
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("wiki-theme"); } catch (e) {}
+  if (t !== "dark" && t !== "light") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", t);
+})();
+</script>
 <style>
 {{CSS}}
 </style>
@@ -18,6 +27,7 @@
     <input id="search" type="search" placeholder="Search pages…  ( / )" autocomplete="off" aria-label="Search pages">
   </div>
   <span class="built" id="built"></span>
+  <button id="theme" class="themebtn" type="button" aria-label="Switch to dark theme"></button>
 </header>
 <div class="layout">
   <nav id="nav" aria-label="Wiki pages"></nav>

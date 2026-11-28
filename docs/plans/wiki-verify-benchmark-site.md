@@ -171,3 +171,26 @@ updated the index and wrote log entries in the required format. A later read-onl
 **Observed, not changed.** A plan that the wiki took over stayed duplicated in `plans/` and drifted
 within minutes when the other agent edited the original. The user settled it by keeping the wiki
 copy. The project profile has no page type for an intent or a spec; pointer pages covered it.
+
+## Theme toggle and a start command, 2026-11-28
+
+**Requested:** a dark/light toggle in the site, and a command to start the wiki that the agent
+instructions name and that goes into the project's `package.json`.
+
+- **Toggle.** A header button switches between light and dark and remembers the choice in the
+  browser. The page starts in the system theme, set before first paint so it does not flash. With
+  scripts off it still follows the system. Print always uses the light palette.
+- **`--serve [port]`.** A local live view at `http://127.0.0.1:4173`. It writes no file and rebuilds
+  when a wiki file changes. It binds to this machine only, because the site holds the whole vault.
+- **`--install <project-root>`.** Copies the generator into `.claude/wiki/`, so a project can show
+  its wiki without the plugin. Where the root has a `package.json` it adds the scripts `wiki` and
+  `wiki:build`, keeps the file's indentation and key order, never replaces an existing script of
+  the same name, and is safe to run twice. It adds `wiki-site/` to an existing `.gitignore`.
+- **`/wiki:init`** runs the install before writing the `AGENTS.md` block, and the block now has a
+  "Reading the wiki in a browser" section that names the start command: `npm run wiki`, or the
+  python command where there is no `package.json`. It tells agents to start it only when a person
+  asks, since it runs until stopped.
+
+Tests: 27 in `test_build_site.py` (7 new: toggle, live rebuild, 404 for other paths, install with
+and without `package.json`, an existing script, a broken `package.json`, a path with spaces). The
+toggle was checked in a browser: light to dark, the label changes, and the choice is saved.

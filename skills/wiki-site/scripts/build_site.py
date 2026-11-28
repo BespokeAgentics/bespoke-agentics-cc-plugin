@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Build a browsable site from a wiki vault: one self-contained HTML file, no Obsidian, no network.
 
-    python3 build_site.py --wiki ./wiki --out ./wiki-site [--client <slug>] [--title "..."] [--date YYYY-MM-DD]
+    python3 build_site.py --wiki ./wiki --out ./wiki-site [--client <slug>] [--title "..."] [--date YYYY-MM-DD] [--open]
+    python3 build_site.py --wiki ./wiki --serve [PORT] [--open]     live local view, rebuilt when the wiki changes
+    python3 build_site.py --wiki ./wiki --install <project-root>    put this tool and `wiki` scripts in the project
 
 The vault's Markdown is the record; this is a read-only view of it. Everything is rendered here, in
 Python, and escaped before it reaches the page, because wiki pages are written from meetings, emails
@@ -431,6 +433,107 @@ def build_html(data: dict) -> str:
                  .replace("{{DATA}}", payload))
 
 
+# ---------------------------------------------------------------- serve: a live local view
+
+def make_server(wiki: Path, client: str | None, title: str | None, port: int):
+    """A local server that serves the site and rebuilds it when a wiki file changes.
+
+    It binds to 127.0.0.1 only: the site holds the whole vault, so it is not offered to the network.
+    """
+    import http.server
+
+    state = {"sig": None, "body": b""}
+
+    def page() -> bytes:
+        files = discover(wiki)
+        sig = (len(files), max((p.stat().st_mtime_ns for p in files), default=0))
+        if sig != state["sig"]:
+            data = build_data(wiki, client, title, datetime.date.today().isoformat())
+            state["body"], state["sig"] = build_html(data).encode("utf-8"), sig
+        return state["body"]
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802 (name set by http.server)
+            if self.path.split("?")[0].split("#")[0] not in ("/", "/index.html"):
+                self.send_error(404)
+                return
+            body = page()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    return http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
+
+
+# ---------------------------------------------------------------- install: put the viewer in the project
+
+VENDORED = ("scripts/build_site.py", "assets/site.html", "assets/site.css", "assets/site.js")
+
+
+def install(root: Path, wiki_arg: str) -> dict:
+    """Copy this tool into <root>/.claude/wiki/ and, when the project has a package.json, add scripts.
+
+    After this the project can show its wiki without the plugin: `npm run wiki`, or the python command.
+    An existing script of the same name with a different command is left alone and reported.
+    """
+    import shlex
+    import shutil
+
+    src = Path(__file__).resolve().parent.parent
+    dest = root / ".claude" / "wiki"
+    copied = []
+    for rel in VENDORED:
+        target = dest / rel
+        if target.resolve() == (src / rel).resolve():
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(src / rel, target)
+        copied.append(str(target.relative_to(root)))
+
+    base = "python3 .claude/wiki/scripts/build_site.py --wiki " + shlex.quote(wiki_arg)
+    commands = {"wiki": base + " --serve --open", "wiki:build": base + " --out ./wiki-site"}
+    report = {"installed": str(dest), "copied": copied, "start": commands["wiki"], "build": commands["wiki:build"],
+              "package_json": "none", "scripts_added": [], "scripts_kept": [], "gitignore": "unchanged"}
+
+    pkg = root / "package.json"
+    if pkg.is_file():
+        text = pkg.read_text(encoding="utf-8")
+        try:
+            data = json.loads(text)
+        except json.JSONDecodeError as e:
+            report["package_json"] = f"not changed: package.json is not valid JSON ({e})"
+            data = None
+        if isinstance(data, dict):
+            indent = re.search(r'^([ \t]+)"', text, re.M)
+            scripts = data.setdefault("scripts", {})
+            if not isinstance(scripts, dict):
+                report["package_json"] = "not changed: `scripts` is not an object"
+            else:
+                for name, cmd in commands.items():
+                    if name not in scripts:
+                        scripts[name] = cmd
+                        report["scripts_added"].append(name)
+                    elif scripts[name] != cmd:
+                        report["scripts_kept"].append(name)
+                if report["scripts_added"]:
+                    pkg.write_text(json.dumps(data, indent=indent.group(1) if indent else 2, ensure_ascii=False) + ("\n" if text.endswith("\n") else ""), encoding="utf-8")
+                report["package_json"] = "updated" if report["scripts_added"] else "already had the scripts" if not report["scripts_kept"] else "not changed"
+
+    ignore = root / ".gitignore"
+    if ignore.is_file():
+        lines = ignore.read_text(encoding="utf-8")
+        if not re.search(r"^/?wiki-site/?\s*$", lines, re.M):
+            ignore.write_text(lines + ("" if lines.endswith("\n") or not lines else "\n") + "\n# Built copy of the wiki (npm run wiki:build)\nwiki-site/\n", encoding="utf-8")
+            report["gitignore"] = "added wiki-site/"
+    return report
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--wiki", default="./wiki")
@@ -438,12 +541,45 @@ def main() -> int:
     ap.add_argument("--client", default=None, help="limit to one client/project folder (plus shared sections)")
     ap.add_argument("--title", default=None)
     ap.add_argument("--date", default=datetime.date.today().isoformat(), help="build date shown on the site")
+    ap.add_argument("--open", action="store_true", help="open the result in the default browser")
+    ap.add_argument("--serve", nargs="?", const=4173, type=int, default=None, metavar="PORT",
+                    help="serve the site at http://127.0.0.1:PORT (default 4173) and rebuild when the wiki changes; writes no file")
+    ap.add_argument("--install", metavar="PROJECT_ROOT", default=None,
+                    help="copy this tool into PROJECT_ROOT/.claude/wiki/ and add `wiki` scripts to its package.json, if it has one")
     a = ap.parse_args()
+
+    if a.install:
+        root = Path(a.install).resolve()
+        if not root.is_dir():
+            print(f"error: project folder not found: {root}", file=sys.stderr)
+            return 2
+        print(json.dumps(install(root, a.wiki)))
+        return 0
 
     wiki = Path(a.wiki).resolve()
     if not wiki.is_dir():
         print(f"error: wiki directory not found: {wiki}", file=sys.stderr)
         return 2
+
+    if a.serve is not None:
+        import webbrowser
+        try:
+            server = make_server(wiki, a.client, a.title, a.serve)
+        except OSError as e:
+            print(f"error: cannot listen on port {a.serve}: {e}. Pass another port: --serve 4174", file=sys.stderr)
+            return 2
+        url = f"http://127.0.0.1:{server.server_address[1]}/"
+        print(json.dumps({"serving": url, "wiki": str(wiki), "stop": "Ctrl+C"}), flush=True)
+        if a.open:
+            webbrowser.open(url)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+        return 0
+
     data = build_data(wiki, a.client, a.title, a.date)
     if not data["pages"]:
         print(f"error: no pages found under {wiki}" + (f" for client {a.client}" if a.client else ""), file=sys.stderr)
@@ -455,6 +591,9 @@ def main() -> int:
     broken = sum(len(p["broken"]) for p in data["pages"])
     print(json.dumps({"out": str(target), "pages": len(data["pages"]), "links": sum(len(p["links"]) for p in data["pages"]),
                       "broken_links": broken, "bytes": target.stat().st_size, "scope": data["scope"] or "all"}))
+    if a.open:
+        import webbrowser
+        webbrowser.open(target.as_uri())
     return 0
 
 

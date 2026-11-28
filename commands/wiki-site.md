@@ -1,7 +1,7 @@
 ---
 name: "wiki:site"
 description: "Build a browsable, read-only HTML site from the wiki — overview dashboard, navigation, search, link graph — in one self-contained file that needs no Obsidian."
-argument-hint: '[--client <slug>] [--out <dir>] [--title <text>] [--open]'
+argument-hint: '[--client <slug>] [--out <dir>] [--title <text>] [--open] [--serve [port]]'
 allowed-tools: Bash, Read, Edit, Glob, Grep
 disable-model-invocation: true
 ---
@@ -14,4 +14,4 @@ Follow the `wiki-site` skill (loaded as described above) with the user's argumen
 $ARGUMENTS
 ```
 
-Optional: `--client <slug>` to build for one client or project, `--out <dir>` (default `./wiki-site`), `--title`, and `--open` to open the result in the browser. Without arguments, build the whole wiki into `./wiki-site/index.html`.
+Optional: `--client <slug>` to build for one client or project, `--out <dir>` (default `./wiki-site`), `--title`, `--open` to open the result in the browser, and `--serve [port]` to start a live local view instead of writing a file. Without arguments, build the whole wiki into `./wiki-site/index.html`.

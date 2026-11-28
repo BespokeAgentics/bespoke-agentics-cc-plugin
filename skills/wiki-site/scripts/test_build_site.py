@@ -136,7 +136,7 @@ class BuildSite(unittest.TestCase):
         block = re.search(r'<script type="application/json" id="wiki-data">(.*?)</script>', self.html, re.S).group(1)
         self.assertNotIn("<", block)
         self.assertEqual(len(json.loads(block)["pages"]), 7)
-        self.assertEqual(self.html.count("<script"), 2)  # the data block and the app script, nothing from a page
+        self.assertEqual(self.html.count("<script"), 3)  # the theme script, the data block and the app script; nothing from a page
 
     def test_output_is_self_contained(self):
         self.assertNotRegex(self.html, r'<(script|link|img|iframe)[^>]+(src|href)\s*=\s*["\']?https?:')
@@ -166,6 +166,98 @@ class BuildSite(unittest.TestCase):
         r = subprocess.run([sys.executable, str(HERE / "build_site.py"), "--wiki", "/nonexistent/wiki"], capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)
         self.assertIn("wiki directory not found", r.stderr)
+
+
+class ThemeToggle(unittest.TestCase):
+    def test_page_has_a_toggle_and_sets_the_theme_before_paint(self):
+        page = bs.build_html(bs.build_data(make_vault(), None, None, "2026-11-28"))
+        head = page.split("</head>")[0]
+        self.assertIn('localStorage.getItem("wiki-theme")', head)
+        self.assertIn('setAttribute("data-theme"', head)
+        self.assertIn('<button id="theme"', page)
+        self.assertIn(':root[data-theme="dark"]', page)
+        self.assertIn(":root:not([data-theme])", page)  # still follows the system when scripts are off
+
+
+class Serve(unittest.TestCase):
+    def test_serves_the_site_and_rebuilds_when_a_page_changes(self):
+        import threading, time, urllib.request, urllib.error
+        wiki = make_vault()
+        server = bs.make_server(wiki, None, None, 0)
+        self.assertEqual(server.server_address[0], "127.0.0.1")
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_address[1]}"
+        try:
+            first = urllib.request.urlopen(url + "/").read().decode()
+            self.assertIn("Budget Management", first)
+            self.assertNotIn("Brand New Page", first)
+            time.sleep(0.01)
+            (wiki / "platforms" / "new-page.md").write_text("# Brand New Page\n\nJust added.\n")
+            second = urllib.request.urlopen(url + "/index.html").read().decode()
+            self.assertIn("Brand New Page", second)
+            with self.assertRaises(urllib.error.HTTPError) as ctx:
+                urllib.request.urlopen(url + "/../../etc/passwd")
+            self.assertEqual(ctx.exception.code, 404)
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
+class Install(unittest.TestCase):
+    def project(self, package=None, gitignore=None):
+        root = Path(tempfile.mkdtemp())
+        if package is not None:
+            (root / "package.json").write_text(package)
+        if gitignore is not None:
+            (root / ".gitignore").write_text(gitignore)
+        return root
+
+    def test_copies_the_tool_and_it_runs_from_the_project(self):
+        root = self.project()
+        report = bs.install(root, "./wiki")
+        self.assertEqual(len(report["copied"]), 4)
+        self.assertEqual(report["package_json"], "none")
+        vault = make_vault()
+        r = subprocess.run([sys.executable, str(root / ".claude/wiki/scripts/build_site.py"), "--wiki", str(vault), "--out", str(root / "out"), "--date", "2026-11-28"],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((root / "out" / "index.html").is_file())
+
+    def test_adds_scripts_and_keeps_the_rest_of_package_json(self):
+        root = self.project('{\n\t"name": "app",\n\t"scripts": {\n\t\t"dev": "vite"\n\t},\n\t"private": true\n}\n')
+        report = bs.install(root, "./wiki")
+        self.assertEqual(report["scripts_added"], ["wiki", "wiki:build"])
+        text = (root / "package.json").read_text()
+        data = json.loads(text)
+        self.assertEqual(list(data), ["name", "scripts", "private"])
+        self.assertEqual(data["scripts"]["dev"], "vite")
+        self.assertEqual(data["scripts"]["wiki"], "python3 .claude/wiki/scripts/build_site.py --wiki ./wiki --serve --open")
+        self.assertIn('\t"name"', text)          # the file's own indentation is kept
+        self.assertTrue(text.endswith("}\n"))
+        again = bs.install(root, "./wiki")       # running it twice changes nothing
+        self.assertEqual((again["scripts_added"], again["package_json"]), ([], "already had the scripts"))
+        self.assertEqual((root / "package.json").read_text(), text)
+
+    def test_does_not_overwrite_an_existing_wiki_script(self):
+        root = self.project('{"scripts": {"wiki": "docusaurus start"}}')
+        report = bs.install(root, "./wiki")
+        self.assertEqual(report["scripts_kept"], ["wiki"])
+        self.assertEqual(report["scripts_added"], ["wiki:build"])
+        self.assertEqual(json.loads((root / "package.json").read_text())["scripts"]["wiki"], "docusaurus start")
+
+    def test_leaves_a_broken_package_json_alone(self):
+        root = self.project("{ not json")
+        report = bs.install(root, "./wiki")
+        self.assertIn("not valid JSON", report["package_json"])
+        self.assertEqual((root / "package.json").read_text(), "{ not json")
+
+    def test_quotes_a_wiki_path_with_spaces_and_ignores_the_build_folder_once(self):
+        root = self.project('{"scripts": {}}', "node_modules/\n")
+        report = bs.install(root, "./my docs/wiki")
+        self.assertIn("--wiki './my docs/wiki'", report["start"])
+        self.assertEqual(report["gitignore"], "added wiki-site/")
+        self.assertEqual(bs.install(root, "./my docs/wiki")["gitignore"], "unchanged")
+        self.assertEqual((root / ".gitignore").read_text().count("wiki-site/"), 1)
 
 
 if __name__ == "__main__":

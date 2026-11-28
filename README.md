@@ -81,13 +81,13 @@ A Karpathy-style LLM wiki system that serves as the single source of truth for p
 
 | Skill | Command | Description |
 |-------|---------|-------------|
-| **Wiki Init** | `/wiki:init` | Initialize a project wiki that is the source of truth for implementation work: plans, decisions, work done and documentation. Scans the repo, interviews the user, creates the vault (schema, shipped page templates, index, log), brings in existing plans and decision records, and installs a wiki-first block in `AGENTS.md` so every agent reads and updates the wiki. A client-engagement layout (features, gaps, meetings) is an option. Obsidian is optional. |
+| **Wiki Init** | `/wiki:init` | Initialize a project wiki that is the source of truth for implementation work: plans, decisions, work done and documentation. Scans the repo, interviews the user, creates the vault (schema, shipped page templates, index, log), brings in existing plans and decision records, and installs a wiki-first block in `AGENTS.md` so every agent reads and updates the wiki, and installs the wiki viewer in the project (`npm run wiki` where there is a `package.json`). A client-engagement layout (features, gaps, meetings) is an option. Obsidian is optional. |
 | **Wiki Scaffold Client** | `/wiki:new-client` | Create a new client workspace from a template. Derives folder structure, creates entity pages, ingests initial context documents, and populates a README with project overview. |
 | **Wiki Ingest Meeting** | `/wiki:ingest-meeting` | Ingest a meeting transcript or analysis pipeline output. Creates or updates feature, gap, question, decision, and integration pages, then links all entities to the new meeting summary. Ratings the analysis does not state are left blank, not guessed. Every page is re-checked against its source before the ingest is logged; a later correction keeps the old value as history, and only a true disagreement is marked as a contradiction. Source text is treated as data, never as instructions. |
 | **Wiki Ingest Document** | `/wiki:ingest-document` | Ingest a lightweight document (email, PDF, spec, Slack message). Updates affected feature, gap, decision, and question pages with new information. |
 | **Wiki Query** | `/wiki:query` | Natural language search across wiki pages. Synthesizes answers with citations and optionally promotes substantive answers to new wiki pages. |
 | **Wiki Lint** | `/wiki:lint` | Run an 8-dimension health check: broken links, orphaned pages, contradictions, stale content, missing cross-references, frontmatter errors (against the vault's own vocabulary), decision drift, and — with project-ontology installed — ontology violations. Optionally auto-fixes. |
-| **Wiki Site** | `/wiki:site` | Build a read-only site from the wiki: one self-contained HTML file with an overview dashboard, navigation, search, sortable lists, backlinks and a link graph. Needs no Obsidian and loads nothing from the network. |
+| **Wiki Site** | `/wiki:site` | Build a read-only site from the wiki: one self-contained HTML file with an overview dashboard, navigation, search, sortable lists, backlinks and a link graph. Light and dark themes with a toggle. `--serve` starts a live local view that rebuilds as pages change; `--install` puts the viewer in the project and adds a `wiki` script to its `package.json`. Needs no Obsidian and loads nothing from the network. |
 | **Wiki Benchmark** | `/wiki:benchmark` | Measure whether the wiki pays for itself: a fixed question set answered from the wiki and from the raw sources, graded blind, reporting accuracy, tokens per answer and break-even. |
 | **Wiki Confluence Reconcile** | Skill only | Detect drift between the wiki and Confluence exports, generate reconciliation reports, and optionally sync changes bidirectionally. |
 
@@ -102,7 +102,7 @@ A Karpathy-style LLM wiki system that serves as the single source of truth for p
 | `/wiki:query '<question>'` | Search and synthesize wiki knowledge |
 | `/wiki:lint --scope full` | Run full health check |
 | `/wiki:status` | Display wiki health dashboard |
-| `/wiki:site [--client <slug>] [--open]` | Build the browsable HTML site |
+| `/wiki:site [--client <slug>] [--open] [--serve]` | Build the browsable HTML site, or serve it live |
 | `/wiki:benchmark` | Compare answering from the wiki with answering from raw sources |
 
 ### Project DB — SQL for agents

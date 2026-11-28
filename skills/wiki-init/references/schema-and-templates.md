@@ -217,6 +217,7 @@ Report what was actually created:
 Vault:          {WIKI_DIR}
 Schema:         _schema/SCHEMA.md + {N} templates
 Pages seeded:   {N plans, N decisions, N docs, N components | none}
+Viewer:         .claude/wiki/ · start it with: {npm run wiki | the python command}
 AGENTS.md:      wiki-first block {created | added | replaced}
 CLAUDE.md:      {loads AGENTS.md}
 Obsidian:       {.obsidian/ created | not created}
@@ -229,7 +230,7 @@ Conflicting instructions found (your call which stays):
 
 Next:
   1. Review the seeded pages; set any blank status.
-  2. Browse it without Obsidian:        /wiki:site --open
+  2. Browse it without Obsidian:        {npm run wiki | the python command}
   3. Ask it something:                  /wiki:query '<question>'
   4. Check its health:                  /wiki:lint --scope full
   5. Optional, enforce the value lists: /ontology:init

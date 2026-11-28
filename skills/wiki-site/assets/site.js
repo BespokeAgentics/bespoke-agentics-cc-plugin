@@ -411,6 +411,27 @@
     var open = document.body.classList.toggle("navopen");
     this.setAttribute("aria-expanded", String(open));
   });
+  // ------------------------------------------------------------ theme
+  var themeBtn = document.getElementById("theme"), rootEl = document.documentElement;
+  function saved() { try { return localStorage.getItem("wiki-theme"); } catch (e) { return null; } }
+  function showTheme(t) {
+    rootEl.setAttribute("data-theme", t);
+    var other = t === "dark" ? "light" : "dark";
+    themeBtn.textContent = t === "dark" ? "\u2600" : "\u263E";   // sun when dark, moon when light: the icon is what a press gives you
+    themeBtn.setAttribute("aria-label", "Switch to " + other + " theme");
+    themeBtn.title = "Switch to " + other + " theme";
+  }
+  showTheme(rootEl.getAttribute("data-theme") === "dark" ? "dark" : "light");
+  themeBtn.addEventListener("click", function () {
+    var t = rootEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    try { localStorage.setItem("wiki-theme", t); } catch (e) {}
+    showTheme(t);
+  });
+  if (window.matchMedia) {
+    var mq = matchMedia("(prefers-color-scheme: dark)"), follow = function (e) { if (!saved()) showTheme(e.matches ? "dark" : "light"); };
+    if (mq.addEventListener) mq.addEventListener("change", follow); else if (mq.addListener) mq.addListener(follow);
+  }
+
   window.addEventListener("hashchange", route);
   buildNav();
   route();

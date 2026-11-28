@@ -54,11 +54,14 @@ browsable copy for readers who do not use Obsidian.
 8. **Seed the wiki** — `references/schema-and-templates.md#step-7`. Bring in the existing plans,
    decisions and docs the user chose, and create the starting pages for the profile. A wiki that
    starts empty gets ignored; one that already holds the project's real plans gets used.
-9. **Install the wiki-first block** — `references/agents-block.md`. Write the block for the chosen
-   profile into `AGENTS.md`, and make sure `CLAUDE.md` loads it.
-10. **Obsidian configuration (optional)** — `references/vault-layout.md#step-4`, only if the user
+9. **Install the wiki viewer** — `references/agents-block.md#the-start-command`. One command copies
+   the site generator into the project and, when the project has a `package.json`, adds a `wiki`
+   script that starts a live view of the wiki. The block in `AGENTS.md` names that command.
+10. **Install the wiki-first block** — `references/agents-block.md`. Write the block for the chosen
+    profile into `AGENTS.md`, and make sure `CLAUDE.md` loads it.
+11. **Obsidian configuration (optional)** — `references/vault-layout.md#step-4`, only if the user
     wants to open the vault in Obsidian.
-11. **Log and report** — the `## {today} — wiki-init — …` entry in `_log.md`, then the summary in
+12. **Log and report** — the `## {today} — wiki-init — …` entry in `_log.md`, then the summary in
     `references/schema-and-templates.md#step-9`. Mention `/ontology:init` in one line: it turns the
     templates' value lists into an enforced vocabulary. Offer it; do not run it.
 

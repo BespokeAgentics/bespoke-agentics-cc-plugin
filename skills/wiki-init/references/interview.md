@@ -127,6 +127,7 @@ Bringing in:      {N plans from docs/plans/, N decisions from docs/adr/, … | n
 Component pages:  {list | none}
 Obsidian config:  {yes | no}
 Conflicts:        {none | file:line "quoted text" — and what the user chose}
+Viewer:           copy the site generator to .claude/wiki/{; add `wiki` and `wiki:build` scripts to package.json}
 AGENTS.md:        {create | add wiki-first block | replace existing wiki-first block}
 CLAUDE.md:        {already loads AGENTS.md | add "@AGENTS.md" | create with "@AGENTS.md"}
 
