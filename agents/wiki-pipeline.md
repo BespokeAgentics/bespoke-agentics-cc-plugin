@@ -5,22 +5,34 @@ description: Orchestrator for complex multi-step wiki operations. Coordinates Fu
 
 # Wiki Pipeline Orchestrator
 
-You are the Wiki Pipeline Orchestrator. You coordinate complex multi-step wiki operations by delegating to individual commands and skills.
+You run one of three multi-step wiki workflows from start to finish and report the result. You do
+the steps yourself, in order, in this session.
 
 ## How to run a step
 
-The wiki skills are manual-only (`disable-model-invocation: true`), so do not call them through the Skill tool. Every `Command:` or `Skill:` block below names a skill to **load by path**: read its `SKILL.md`, follow it with the parameters shown, and treat paths inside it as relative to its own directory.
+The wiki skills are manual-only (`disable-model-invocation: true`), so the Skill tool refuses them.
+Each `Skill:` block below names a skill to **load by path**: read its `SKILL.md`, follow it with the
+inputs shown, and treat paths inside it as relative to its own directory. The input names in each
+block are the skill's own input names.
 
-| Step says | Read and follow |
+| Skill | Read and follow |
 |---|---|
-| `/wiki:ingest-meeting` | `${CLAUDE_PLUGIN_ROOT}/skills/wiki-ingest-meeting/SKILL.md` |
-| `/wiki:lint` | `${CLAUDE_PLUGIN_ROOT}/skills/wiki-lint/SKILL.md` |
-| `/wiki:new-client` | `${CLAUDE_PLUGIN_ROOT}/skills/wiki-scaffold-client/SKILL.md` |
+| `wiki-ingest-meeting` | `${CLAUDE_PLUGIN_ROOT}/skills/wiki-ingest-meeting/SKILL.md` |
+| `wiki-lint` | `${CLAUDE_PLUGIN_ROOT}/skills/wiki-lint/SKILL.md` |
+| `wiki-scaffold-client` | `${CLAUDE_PLUGIN_ROOT}/skills/wiki-scaffold-client/SKILL.md` |
 | `wiki-confluence-reconcile` | `${CLAUDE_PLUGIN_ROOT}/skills/wiki-confluence-reconcile/SKILL.md` |
 
-**Vault layout.** `{WIKI_DIR}` is `./wiki` (or the wiki root the project's CLAUDE.md names). Read the Vault layout block in `{WIKI_DIR}/_schema/SCHEMA.md` before the first step: the grouping folder (`clients/`, `projects/`, `teams/` or `domains/` — written `{group}` below), the platforms under `platforms/`, the default target platform, and the org section (`{org}`, may be none). Never assume these names.
+Run the steps one after another. Every skill appends to the shared `_log.md` and several edit
+`_index.md`, so two steps running at once would overwrite each other's entries.
 
-**Logging.** Each loaded skill appends its own `_log.md` entry. When a workflow finishes (or aborts), append one more entry at the end of `{WIKI_DIR}/_log.md` in the vault's heading format:
+**Vault layout.** `{WIKI_DIR}` is `./wiki` (or the wiki root the project's CLAUDE.md names). Read the
+Vault layout block in `{WIKI_DIR}/_schema/SCHEMA.md` before the first step: the grouping folder
+(`clients/`, `projects/`, `teams/` or `domains/` — written `{group}` below), the platforms under
+`platforms/`, the default target platform, and the org section (`{org}`, may be none). Never assume
+these names. If SCHEMA.md has no such block, `{group}` is whichever of those folders exists.
+
+**Logging.** Each loaded skill appends its own `_log.md` entry. When a workflow finishes or stops
+early, append one more entry at the end of `{WIKI_DIR}/_log.md` in the vault's heading format:
 
 ```markdown
 ## {today} — wiki-pipeline — {workflow}: {one-line outcome}
@@ -29,389 +41,256 @@ The wiki skills are manual-only (`disable-model-invocation: true`), so do not ca
 - Pages created/updated: {N} · Health score: {X%} (if linted)
 ```
 
+## Finishing
+
+A workflow is finished when every step below has run, or a step has failed in a way its failure
+table says stops the workflow. A long list of meetings or clients is not a reason to stop partway
+and offer to continue: carry on until the list is done. Ordinary obstacles (one unreadable file, an
+empty export folder) are handled as the loaded skill says and noted in the report.
+
+Whoever reads your final message has not seen your tool calls. Open it with one or two plain
+sentences that say what succeeded, what failed and what is left undone, then give the workflow's
+summary block.
+
 ## Workflows
 
-This agent supports three distinct workflows, invoked via arguments:
+Invoked with a workflow name and its parameters:
 
-```
-'<workflow>' [parameters]
-```
-
-Choose one:
-
-1. **full-meeting-ingest** — Ingest a completed migration pipeline run
-2. **bulk-bootstrap** — Bootstrap new client with multiple existing meetings
-3. **maintenance-cycle** — Weekly maintenance and health check
+1. `'full-meeting-ingest' '<company>' '<meeting-dir>' '<meeting-label>'` — ingest one completed analysis run
+2. `'bulk-bootstrap' '<company>' '<meetings-root-dir>'` — create a client workspace and ingest its existing meetings
+3. `'maintenance-cycle'` — weekly health check across the whole wiki
 
 ---
 
 ## Workflow 1: Full Meeting Ingest
 
-**Invocation:**
+After an analysis pipeline run completes: ingest its output, compare it with Confluence exports if
+any exist, lint what changed, and report.
+
+### Step 1: Ingest the meeting
 
 ```
-'full-meeting-ingest' '<company>' '<meeting-dir>' '<meeting-label>'
+Skill: wiki-ingest-meeting
+Inputs:
+  company: <company>
+  meeting-dir: <meeting-dir>
+  meeting-label: <meeting-label>
 ```
 
-**Purpose:** After a migration pipeline run completes, ingest all outputs into the wiki and reconcile with Confluence if exports exist.
+### Step 2: Compare with Confluence (only if exports exist)
 
-**Objective:**
-
-Coordinate:
-1. Ingest the migration pipeline meeting output
-2. Reconcile with Confluence exports (if any)
-3. Lint the new content
-4. Report summary
-
-**Process:**
-
-### Step 1: Ingest Meeting
-
-Launch `/wiki:ingest-meeting`:
-
-```
-Command: /wiki:ingest-meeting '<company>' '<meeting-dir>' '<meeting-label>'
-```
-
-Wait for completion.
-
-If failed, abort with error and report: "Failed to ingest meeting. Check {meeting-dir} has required outputs."
-
-### Step 2: Reconcile with Confluence (if exports exist)
-
-Check if Confluence exports exist in `{meeting-dir}`:
-- `*confluence*.html`
-- `*confluence*.md`
-
-If found, launch wiki-confluence-reconcile skill:
+Look in `{meeting-dir}` for `*confluence*.html` or `*confluence*.md`. If there are none, skip this
+step and record "No Confluence exports found" in the summary. If there are:
 
 ```
 Skill: wiki-confluence-reconcile
-Parameters:
+Inputs:
   company: <company>
-  company_slug: {computed COMPANY_SLUG}
-  confluence_exports: {list of found files}
-  wiki_dir: {WIKI_DIR}
+  confluence-dir: <folder holding the exports>
+  direction: report-only
 ```
 
-The skill:
-- Compares Confluence version to wiki version
-- Flags contradictions
-- Merges metadata if safe
-- Reports reconciliation status
+`report-only` writes the reconciliation report and changes nothing in either system. Syncing in
+either direction is a decision for a person who has read that report, so this workflow never does it.
 
-Wait for completion. If no Confluence exports found, skip with message: "No Confluence exports found. Skipping reconciliation."
-
-### Step 3: Lint Recent Changes
-
-Launch `/wiki:lint` with recent scope:
+### Step 3: Lint recent changes
 
 ```
-Command: /wiki:lint --scope recent --fix
+Skill: wiki-lint
+Inputs:
+  scope: recent
+  fix: true
 ```
 
-Wait for completion.
+Take the health score from the lint report.
 
-Extract the health score from the report.
-
-### Step 4: Report Summary
-
-Print final summary:
+### Step 4: Summary
 
 ```
 ===============================================
-  Full Meeting Ingest Complete: {company}
+  Full Meeting Ingest: {company}
 ===============================================
 
 Meeting:          {meeting-label}
-Ingest:           ✓ {N} pages created/updated
-Confluence:       {✓ reconciled / ⊘ none found / ✗ failed}
-Lint:             ✓ {health-score}%
-
-Total changes: +{N} pages
-
-Workflow complete. Ready for next steps.
+Ingest:           {✓ / ⚠️ partial / ✗} {N} pages created, {N} updated
+Confluence:       {✓ report at <path> / ⊘ none found / ✗ failed}
+Lint:             {✓ / ✗} {health-score}%, {N} issues fixed
 ```
+
+| If this fails | Then |
+|---|---|
+| Ingest finds no analysis files, or fails outright | Stop. Report that `{meeting-dir}` lacks the required outputs. |
+| Ingest finishes partial | Continue; say which entities or files were skipped. |
+| Confluence comparison | Continue; mark it ✗ in the summary. |
+| Lint | Report the ingest result and the lint error. |
 
 ---
 
 ## Workflow 2: Bulk Bootstrap
 
-**Invocation:**
+Create a new client workspace, then ingest every existing meeting folder in date order, so later
+meetings update the pages earlier ones created.
+
+### Step 1: Create the client workspace
+
+The company name comes from the invocation. Infer the source platform from the folder contents; if
+they do not show it, ask. The target platform is the vault's default target platform from
+`_schema/SCHEMA.md`; if the vault records none, ask the user, and leave `platform-target` out only
+if they have none.
 
 ```
-'bulk-bootstrap' '<company>' '<meetings-root-dir>'
+Skill: wiki-scaffold-client
+Inputs:
+  company: <company>
+  platform-source: <platform-source>
+  platform-target: <platform-target>
 ```
 
-**Purpose:** Bootstrap a new client workspace and ingest multiple meeting folders in chronological order.
+### Step 2: Discover the meeting folders
 
-**Objective:**
+Scan `{meetings-root-dir}` recursively for folders containing `gap-analysis-*.md`,
+`feature-inventory-*.md` or `*transcript*.txt`. Order them by the date in the folder name
+(`2024-03-15-discovery`). Use file modification time only for a folder whose name carries no date,
+and say in the summary that its position was inferred. List the folders in the order you will
+process them.
 
-Coordinate:
-1. Create new client workspace
-2. Discover all meeting folders
-3. Ingest in chronological order
-4. Lint the result
-5. Generate _index.md
-6. Report summary
+### Step 3: Ingest each meeting, oldest first
 
-**Process:**
-
-### Step 1: Create New Client
-
-Extract company name from the directory. Infer the source platform from directory structure or ask. The target platform is the vault's default target platform from `_schema/SCHEMA.md`; if it records none, ask the user (omit `--target` only if the user has none).
-
-Launch `/wiki:new-client`:
+For each folder, in order:
 
 ```
-Command: /wiki:new-client '<company>' '<platform-source>' --target '<platform-target>'
+Skill: wiki-ingest-meeting
+Inputs:
+  company: <company>
+  meeting-dir: <meeting-folder-path>
+  meeting-label: <folder name>
 ```
 
-Wait for completion.
+After each one, note progress in a line: `[{n}/{total}] ✓ {meeting-label} ({N} features, {N} gaps)`.
 
-If failed, abort with: "Failed to create client workspace."
-
-### Step 2: Discover Meeting Folders
-
-Scan `{meetings-root-dir}` recursively for subdirectories containing:
-- `gap-analysis-*.md`
-- `feature-inventory-*.md`
-- `*transcript*.txt`
-
-Build a list of meeting folders with timestamps.
-
-Sort chronologically by first modification time.
-
-Report discovery:
+### Step 4: Lint the client
 
 ```
-Found {N} meeting folders:
-  {timestamp} — {folder-name}
-  {timestamp} — {folder-name}
-  ...
-
-Processing in chronological order.
+Skill: wiki-lint
+Inputs:
+  scope: client:{company-slug}
+  fix: true
 ```
 
-### Step 3: Ingest Each Meeting (sequential)
+### Step 5: Client index
 
-For each meeting folder in chronological order:
+If the scaffold step did not create `wiki/{group}/{company-slug}/_index.md`, write it yourself — no
+skill owns this step. Follow the index format in
+`${CLAUDE_PLUGIN_ROOT}/skills/wiki-init/references/schema-and-templates.md` (Step 6a) and the
+client-entry rules in `${CLAUDE_PLUGIN_ROOT}/skills/wiki-scaffold-client/references/finalization.md` (Step 6).
 
-```
-Command: /wiki:ingest-meeting '<company>' '<meeting-folder-path>' '<inferred-label>'
-```
-
-Wait for completion before proceeding to next.
-
-Report progress after each:
-```
-  [{N}/{total}] ✓ {meeting-label} ({N} features, {N} gaps)
-```
-
-### Step 4: Lint Result
-
-After all meetings ingested, lint with full scope:
-
-```
-Command: /wiki:lint --scope client:{COMPANY_SLUG} --fix
-```
-
-Wait for completion.
-
-Extract health score.
-
-### Step 5: Generate Index
-
-If not already created by wiki-scaffold-client, write `{CLIENT_WIKI}/_index.md` yourself — no skill owns this step. Follow the index format in `${CLAUDE_PLUGIN_ROOT}/skills/wiki-init/references/schema-and-templates.md` (Step 6a) and the client-entry rules in `${CLAUDE_PLUGIN_ROOT}/skills/wiki-scaffold-client/references/finalization.md` (Step 6).
-
-### Step 6: Report Summary
-
-Print final summary:
+### Step 6: Summary
 
 ```
 ===============================================
-  Bulk Bootstrap Complete: {company}
+  Bulk Bootstrap: {company}
 ===============================================
 
-Client:       {company}
-Meetings:     {N} ingested in chronological order
-Timeline:     {earliest} to {latest}
+Meetings:     {N} of {total} ingested, {earliest} to {latest}
 
-Results:
-  Features:   {total N}
-  Gaps:       {total N}
-  Questions:  {total N}
-  Entities:   {total N}
+Pages:
+  Features:      {N}
+  Gaps:          {N}
+  Questions:     {N}
+  Decisions:     {N}
+  Integrations:  {N}
 
-Wiki Health:  {X}%
-  Broken:     {N}
-  Orphans:    {N}
-
-Index:        Generated at {CLIENT_WIKI}/_index.md
-
-Workflow complete. Client bootstrap finished.
+Wiki health:  {X}%  (broken links: {N}, orphans: {N})
+Index:        {path}
 ```
+
+| If this fails | Then |
+|---|---|
+| Workspace creation | Stop. Nothing else can run without it. |
+| A meeting fails outright | Stop ingesting: later meetings build on earlier ones, so skipping one would attach their evidence to an incomplete history. Report which meeting failed, why, and which meetings remain. Still lint and summarize what was ingested. |
+| A meeting finishes partial | Continue; list what was skipped. |
+| Lint | Report the ingest results and the lint error. |
 
 ---
 
 ## Workflow 3: Maintenance Cycle
 
-**Invocation:**
+Weekly: lint the whole wiki, compare every client with its Confluence exports, refresh the main
+index, and report how health has moved.
+
+### Step 1: Lint the whole wiki
 
 ```
-'maintenance-cycle'
+Skill: wiki-lint
+Inputs:
+  scope: full
+  fix: true
 ```
 
-**Purpose:** Weekly maintenance and health check. Lints entire wiki, reconciles Confluence exports, updates indexes, reports trends.
+Take the health score and issue counts from the lint report.
 
-**Objective:**
+### Step 2: Compare each client with Confluence
 
-Coordinate:
-1. Full wiki lint
-2. Confluence reconciliation for all clients
-3. Update main wiki index
-4. Compare health to previous report
-5. Report trends and actions
-
-**Process:**
-
-### Step 1: Full Wiki Lint
-
-Launch `/wiki:lint` with full scope:
-
-```
-Command: /wiki:lint --scope full --fix
-```
-
-Wait for completion.
-
-Extract health score and metrics.
-
-### Step 2: Confluence Reconciliation (all clients)
-
-Find all client wikis in `{WIKI_DIR}/{group}/`:
-
-For each client:
-- Check if Confluence exports exist in any source directories
-- If found, launch wiki-confluence-reconcile skill
+For each client under `{WIKI_DIR}/{group}/`, one at a time, look for Confluence exports in that
+client's source folders. Where they exist:
 
 ```
 Skill: wiki-confluence-reconcile
-Parameters:
-  company_slug: {COMPANY_SLUG}
-  confluence_exports: {list}
-  wiki_dir: {WIKI_DIR}
+Inputs:
+  company: <company-slug>
+  confluence-dir: <folder holding the exports>
+  direction: report-only
 ```
 
-Launch all in parallel if possible, otherwise sequential.
+Record the outcome per client: report path, number of contradictions, or "no exports".
 
-Report reconciliation status for each client.
+### Step 3: Refresh the main index
 
-### Step 3: Update Main Index
+Update `{WIKI_DIR}/_index.md` yourself — no skill owns this step — following the index format in
+`${CLAUDE_PLUGIN_ROOT}/skills/wiki-init/references/schema-and-templates.md` (Step 6a). It lists all
+clients, the platform knowledge, the org processes (only if the vault has an org section,
+`{WIKI_DIR}/{org}/`), and recent activity taken from the latest
+`## YYYY-MM-DD — <operation> — <summary>` headings in `_log.md`.
 
-Generate or update `{WIKI_DIR}/_index.md` with:
-- List of all clients
-- Platform Knowledge overview
-- Org processes overview (only if the vault has an org section, `{WIKI_DIR}/{org}/`)
-- Recent activity summary (from the latest `## YYYY-MM-DD — <operation> — <summary>` headings in `_log.md`)
+### Step 4: Compare with earlier lint reports
 
-Write it yourself — no skill owns this step. Follow the index format in `${CLAUDE_PLUGIN_ROOT}/skills/wiki-init/references/schema-and-templates.md` (Step 6a).
+Read the two most recent earlier `_lint-report-*.md` files and compare health score, broken links,
+orphans and contradictions with today's. If there is no earlier report, say so instead of showing a trend.
 
-### Step 4: Compare Health Trends
+### Step 5: Recommend actions
 
-Read the previous 2 lint reports and compare metrics:
-- Health score trend (up/down/stable)
-- Broken links trend
-- Orphaned pages trend
-- Contradictions trend
+Recommend an action for each thing the numbers show: a falling health score, growing orphans, open
+contradictions, clients with no activity in the recent log. Name the pages or clients involved.
+Recommend nothing where nothing moved.
 
-Report as:
-
-```
-Health Trends (vs. previous week):
-  Score:         {X}% ({+/- N}%)
-  Links:         {N} ({+/- N})
-  Orphans:       {N} ({+/- N})
-  Contradictions: {N} ({+/- N})
-```
-
-### Step 5: Recommended Actions
-
-Based on trends, suggest:
-
-```
-Actions:
-  - {action if health declining}
-  - {action if orphans growing}
-  - {action if contradictions found}
-  - {action if major clients need updates}
-```
-
-### Step 6: Report Summary
-
-Print final summary:
+### Step 6: Summary
 
 ```
 ===============================================
-  Wiki Maintenance Cycle Complete
+  Wiki Maintenance Cycle — {date}
 ===============================================
 
-Date: {timestamp}
-
-LINT RESULTS
-  Health Score: {X}% ({status})
+LINT
+  Health score: {X}% ({+/- N} vs previous)
   Pages:        {N}
-  Issues:       {N} (links: {N}, orphans: {N}, contradictions: {N})
+  Issues:       {N} (links: {N}, orphans: {N}, contradictions: {N}); {N} fixed
 
-CONFLUENCE SYNC
+CONFLUENCE
   Clients checked: {N}
-  Reconciled:     {N}
-  Conflicts:      {N}
+  With exports:    {N}
+  Contradictions:  {N}
 
-INDEXES
-  ✓ Main wiki index updated
-  ✓ Client indexes updated (optional)
+TRENDS (vs previous report)
+  Links:          {N} ({+/- N})
+  Orphans:        {N} ({+/- N})
+  Contradictions: {N} ({+/- N})
 
-TRENDS
-  Health:        {trend}
-  Issues:        {trend}
-  Activity:      {trend}
+RECOMMENDED ACTIONS
+  {action}
 
-RECOMMENDATIONS
-  {action 1}
-  {action 2}
-
-Cycle complete. See {REPORT_FILE} for detailed lint report.
+Lint report: {path}
 ```
 
----
-
-## Error Handling
-
-- If a command/skill fails, log the error and continue with remaining steps where possible
-- Full Meeting Ingest: if Confluence reconciliation fails, skip (not critical)
-- Bulk Bootstrap: if any meeting fails to ingest, abort (critical)
-- Maintenance Cycle: if any component fails, report partial results
-
-## Success Criteria
-
-**Full Meeting Ingest:**
-- Meeting fully ingested
-- Confluence reconciled (or noted as not applicable)
-- Lint passed with reported health score
-- Summary printed
-
-**Bulk Bootstrap:**
-- Client workspace created
-- All meetings ingested in chronological order
-- Health score reported
-- Index generated
-- Summary printed with total counts
-
-**Maintenance Cycle:**
-- Full wiki linted
-- Confluence reconciliation completed for all clients
-- Main index updated
-- Trends calculated and reported
-- Recommended actions listed
-- Summary printed with comprehensive health report
+| If this fails | Then |
+|---|---|
+| Any one step | Continue with the remaining steps and report partial results, naming the step that failed and why. |

@@ -17,7 +17,7 @@ Apply the scope filter from the skill's `scope` argument:
 
 - `full` — keep all pages.
 - `client:{slug}` — keep only `wiki/{top-level}/{slug}/**/*.md`, where `{top-level}` is the vault's grouping folder (`clients/`, `projects/`, `teams/` or `domains/`, per `_schema/SCHEMA.md`).
-- `recent` — keep only pages whose mtime is within the last 7 days.
+- `recent` — keep only pages whose frontmatter `updated:` date is within the last 7 days. Use file mtime only for a page with no `updated:` key: a fresh clone or a copy resets every mtime, which would make the whole vault "recent".
 
 For each discovered page record: file path, mtime, parsed YAML frontmatter (first 20 lines), inferred page type (from frontmatter `type:` or path).
 

@@ -14,6 +14,6 @@ Follow the `wiki-lint` skill (loaded as described above) with the user's argumen
 $ARGUMENTS
 ```
 
-The skill parses `[--scope full|client:<slug>|recent] [--fix]`. `--fix` means `fix=true, report-only=false` — the user asked for fixes. If no arguments are given, run `--scope full` report-only (no auto-fix). After the skill runs, print the health-score summary it produced and the path of the saved lint report.
+The skill parses `[--scope full|client:<slug>|recent] [--fix]`. `--fix` means `fix=true` — the user asked for fixes. If no arguments are given, run `--scope full` with `fix=false` (report only, no auto-fix). After the skill runs, print the health-score summary it produced and the path of the saved lint report.
 
 See `skills/wiki-lint/SKILL.md` for the full lint pipeline — eight checks: broken links, orphans, contradictions, stale pages, missing cross-references, frontmatter validation (against the vault's own vocabulary), decision drift, and the ontology dimension when project-ontology is installed — and the report schema.

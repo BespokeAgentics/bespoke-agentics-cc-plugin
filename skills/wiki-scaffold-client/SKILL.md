@@ -72,18 +72,12 @@ Append one `## {today} — scaffold-client — …` heading entry at the end of 
 
 Use the template in `references/finalization.md#step-8`. The summary must include the directory path, page count, all created artifact types, and the four recommended next-step commands.
 
-## Key behaviors (apply throughout)
+## Rules that apply to every page
 
-- Always derive the slug from the company name using lowercase-hyphenated convention.
-- Always check slug uniqueness before creating directories.
-- Always create all 7 directories in one operation for consistency.
-- Always use the page templates in `wiki/_schema/templates/<type>.md` for initial pages.
+- Build initial pages from the vault's own templates in `wiki/_schema/templates/<type>.md`, so they carry the vault's keys and vocabulary.
 - Mark stubs with `status: stub` and `sources: [{initial-context path}]`; every page gets `created:` and `updated:` (never `date:` / `source:`).
-- Create cross-references between client and source-platform entities.
-- When ingesting initial context, extract features / integrations / questions — do not dump raw text.
-- Always update `wiki/_index.md` to keep the catalog current.
-- Always log the operation in `wiki/_log.md` for audit trail.
-- Always close with the four next-step commands so the user has clear follow-up actions.
+- Cross-reference the client entity and the source-platform entity in both directions.
+- When ingesting initial context, extract features / integrations / questions — do not dump raw text. Take ratings such as `priority` from the document; leave the key blank when it gives no basis.
 
 ## Reference files
 

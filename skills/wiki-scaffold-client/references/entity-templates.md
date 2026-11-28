@@ -146,7 +146,7 @@ title: "{Question}"
 type: question
 client: {company-slug}
 status: open
-priority: P2
+priority: {the priority the document states or clearly implies; blank otherwise}
 sources: [{initial-context}]
 created: {today}
 updated: {today}

@@ -379,6 +379,13 @@ When adding or changing a skill, command or agent:
 Evidence, the probes that settled the undocumented mechanics, and what is not verified:
 `docs/plans/plugin-context-reduction.md`.
 
+**Wiki skills have a second guard.** After changing a `skills/wiki-*` file or `agents/wiki-pipeline.md`,
+run `python3 scripts/check-wiki-skill-contracts.py` and `python3 scripts/test-check-wiki-skill-contracts.py`
+(CI: `.github/workflows/wiki-skill-contracts.yml`). It fails when a wiki skill names a frontmatter value
+the page template does not declare, or a pipeline step passes an input its skill does not take. Pipeline
+steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Reasoning and probe results:
+`docs/plans/wiki-skills-latest-models.md`.
+
 ---
 
 ## Plugin Structure

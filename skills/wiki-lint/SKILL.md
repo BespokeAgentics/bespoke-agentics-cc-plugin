@@ -13,8 +13,8 @@ The user invokes `/wiki:lint` or asks for "wiki health check", "lint the wiki", 
 ## Inputs
 
 - `scope` (default `full`) — `full` | `client:{slug}` | `recent` (pages updated in the last 7 days).
-- `fix` (default `false`) — auto-fix safe issues (typo'd links, missing required frontmatter fields with default values, malformed dates).
-- `report-only` (default `true`) — if true, skip auto-fixes even if `fix=true` (dry-run).
+- `fix` (default `false`) — auto-fix safe issues (typo'd links, missing required frontmatter fields with default values, malformed dates). With `fix=false` the run only reports.
+- `report-only` (default `false`) — dry-run override: when `true`, apply no fixes even if `fix=true`, and list what would have been fixed.
 
 ## Workflow
 
@@ -28,7 +28,7 @@ The user invokes `/wiki:lint` or asks for "wiki health check", "lint the wiki", 
    - Frontmatter validation (MEDIUM) — required keys from the vault's templates, values from its vocabulary; never hard-coded; one issue per page
    - Decision drift (HIGH)
    - Ontology (HIGH / LOW) — only when `.claude/ontology/ontology.py` exists; runs the same engine as the write hook
-3. **Apply auto-fixes** — only when `fix=true` and `report-only=false`. Auto-fixable items per check are documented in `references/checks.md`. Never auto-fix contradictions or decision drift. Never approve, deprecate or propose ontology terms from lint — those are human decisions.
+3. **Apply auto-fixes** — when `fix=true`, unless `report-only=true`. Auto-fixable items per check are documented in `references/checks.md`. Never auto-fix contradictions or decision drift. Never approve, deprecate or propose ontology terms from lint — those are human decisions.
 4. **Generate the lint report** — write `wiki/_lint-report-{YYYY-MM-DD}.md` using the template in `references/report.md`. Compute the health score per the formula in `references/report.md#health-score-formula`.
 5. **Append the log entry** — append a `## {date} — lint — …` heading entry at the end of `wiki/_log.md` using the format in `references/report.md#log-entry`.
 

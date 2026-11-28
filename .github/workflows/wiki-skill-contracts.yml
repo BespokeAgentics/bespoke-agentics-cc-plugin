@@ -1,0 +1,34 @@
+name: wiki-skill-contracts
+
+# Current models follow a skill as written. A wiki skill that names a frontmatter
+# value the page template does not declare, or a pipeline step that passes an input
+# its skill does not take, reads fine in review and fails only when a user runs it.
+on:
+  push:
+    paths:
+      - 'skills/wiki-*/**'
+      - 'agents/wiki-pipeline.md'
+      - 'wiki/_schema/templates/**'
+      - 'scripts/check-wiki-skill-contracts.py'
+      - 'scripts/test-check-wiki-skill-contracts.py'
+      - '.github/workflows/wiki-skill-contracts.yml'
+  pull_request:
+    paths:
+      - 'skills/wiki-*/**'
+      - 'agents/wiki-pipeline.md'
+      - 'wiki/_schema/templates/**'
+      - 'scripts/check-wiki-skill-contracts.py'
+      - 'scripts/test-check-wiki-skill-contracts.py'
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Wiki skills name only declared values, and pipeline steps pass only declared inputs
+        run: python3 scripts/check-wiki-skill-contracts.py
+
+      - name: Prove the check still rejects known regressions
+        run: python3 scripts/test-check-wiki-skill-contracts.py
