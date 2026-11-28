@@ -23,7 +23,8 @@ block are the skill's own input names.
 | `wiki-confluence-reconcile` | `${CLAUDE_PLUGIN_ROOT}/skills/wiki-confluence-reconcile/SKILL.md` |
 
 Run the steps one after another. Every skill appends to the shared `_log.md` and several edit
-`_index.md`, so two steps running at once would overwrite each other's entries.
+`_index.md`, so two steps running at once would overwrite each other's entries. The one exception is
+the extract phase of Bulk Bootstrap (Workflow 2, Step 3), which reads sources and writes no wiki file.
 
 **Vault layout.** `{WIKI_DIR}` is `./wiki` (or the wiki root the project's CLAUDE.md names). Read the
 Vault layout block in `{WIKI_DIR}/_schema/SCHEMA.md` before the first step: the grouping folder
@@ -154,9 +155,11 @@ Scan `{meetings-root-dir}` recursively for folders containing `gap-analysis-*.md
 and say in the summary that its position was inferred. List the folders in the order you will
 process them.
 
-### Step 3: Ingest each meeting, oldest first
+### Step 3: Read every meeting
 
-For each folder, in order:
+Reading is the slow part, and meetings can be read independently. Each meeting gets an extract file
+at `./.wiki-staging/{company-slug}/{meeting-label}.extract.md` (outside the wiki, so lint and the
+index never see it).
 
 ```
 Skill: wiki-ingest-meeting
@@ -164,11 +167,36 @@ Inputs:
   company: <company>
   meeting-dir: <meeting-folder-path>
   meeting-label: <folder name>
+  mode: extract
+  extract: ./.wiki-staging/<company-slug>/<folder name>.extract.md
+```
+
+With three or more meetings, and a tool that starts subagents, start one subagent per meeting in a
+single message so they run at the same time. A subagent costs a full read of the skill plus its own
+context, so with one or two meetings, or with no such tool, read them yourself one after another.
+Brief each subagent with: the skill file's path, the inputs above, and that it writes only its
+extract file. When they finish, confirm every extract file exists. A meeting whose extract is
+missing or empty is read again once; if that fails, it counts as a failed meeting (see the table).
+
+### Step 4: File each meeting, oldest first
+
+One writer, in date order, so later meetings update the pages earlier ones created. For each
+meeting, yourself:
+
+```
+Skill: wiki-ingest-meeting
+Inputs:
+  company: <company>
+  meeting-dir: <meeting-folder-path>
+  meeting-label: <folder name>
+  mode: file
+  extract: ./.wiki-staging/<company-slug>/<folder name>.extract.md
 ```
 
 After each one, note progress in a line: `[{n}/{total}] ✓ {meeting-label} ({N} features, {N} gaps)`.
+The extract files can be deleted once the summary is written; say where they are.
 
-### Step 4: Lint the client
+### Step 5: Lint the client
 
 ```
 Skill: wiki-lint
@@ -177,14 +205,14 @@ Inputs:
   fix: true
 ```
 
-### Step 5: Client index
+### Step 6: Client index
 
 If the scaffold step did not create `wiki/{group}/{company-slug}/_index.md`, write it yourself — no
 skill owns this step. Follow the index format in
 `${CLAUDE_PLUGIN_ROOT}/skills/wiki-init/references/schema-and-templates.md` (Step 6a) and the
 client-entry rules in `${CLAUDE_PLUGIN_ROOT}/skills/wiki-scaffold-client/references/finalization.md` (Step 6).
 
-### Step 6: Summary
+### Step 7: Summary
 
 ```
 ===============================================
@@ -207,7 +235,7 @@ Index:        {path}
 | If this fails | Then |
 |---|---|
 | Workspace creation | Stop. Nothing else can run without it. |
-| A meeting fails outright | Stop ingesting: later meetings build on earlier ones, so skipping one would attach their evidence to an incomplete history. Report which meeting failed, why, and which meetings remain. Still lint and summarize what was ingested. |
+| A meeting cannot be read or filed | File the meetings dated before it, then stop: later meetings build on earlier ones, so skipping one would attach their evidence to an incomplete history. Report which meeting failed, why, and which meetings remain. Still lint and summarize what was ingested. |
 | A meeting finishes partial | Continue; list what was skipped. |
 | Lint | Report the ingest results and the lint error. |
 

@@ -1,6 +1,6 @@
 ---
 name: "wiki:init"
-description: "Initialize a Karpathy-style LLM wiki vault — scans the repo, interviews the user, and creates an Obsidian vault tailored to the project."
+description: "Initialize a project wiki that is the source of truth for plans, decisions, implementation work and documentation — scans the repo, interviews the user, creates the vault, and installs a wiki-first block in AGENTS.md."
 argument-hint: "[--wiki-dir <path>]"
 allowed-tools: Agent, AskUserQuestion, Bash, Read, Write, Edit, Glob, Grep
 disable-model-invocation: true
@@ -14,6 +14,6 @@ Follow the `wiki-init` skill (loaded as described above) with the user's argumen
 $ARGUMENTS
 ```
 
-The skill parses `[--wiki-dir <path>]` (default `./wiki`), scans the repo for context, runs the project-discovery interview, and writes the full Obsidian-compatible vault structure (schema, templates, indexes, project subtrees).
+The skill parses `[--wiki-dir <path>]` (default `./wiki`), scans the repo for context, runs the interview (project-implementation profile by default; client-engagement as an option), writes the vault (schema, shipped page templates, index, log, seeded pages), and installs the wiki-first block in `AGENTS.md` after showing it to the user.
 
-See `skills/wiki-init/SKILL.md` for the interview phases, vault layout, and entity templates.
+See `skills/wiki-init/SKILL.md` for the profiles, interview, vault layout and the `AGENTS.md` block.

@@ -42,11 +42,10 @@ Extract the most important facts:
 For each entity mentioned:
 
 1. **Normalize slug** — lowercase-hyphenated.
-2. **Check wiki location** for an existing page at one of (`{group}` = the vault's grouping folder, per `_schema/SCHEMA.md`):
-   - `wiki/{group}/{company}/features/{slug}.md`
-   - `wiki/{group}/{company}/gaps/{slug}.md`
-   - `wiki/{group}/{company}/decisions/{slug}.md`
-   - `wiki/{group}/{company}/questions/{slug}.md`
+2. **Check wiki location** for an existing page. The Vault layout block in `_schema/SCHEMA.md` gives the grouping folder and the page folders.
+   - Engagement vault (`{group}` = the grouping folder): `wiki/{group}/{company}/features/{slug}.md`, `…/gaps/{slug}.md`, `…/decisions/{slug}.md`, `…/questions/{slug}.md`.
+   - Project vault: `wiki/plans/{slug}.md`, `wiki/decisions/{slug}.md`, `wiki/docs/{slug}.md`, `wiki/components/{slug}.md`, `wiki/questions/{slug}.md` (under `wiki/projects/{company}/` when the vault groups by project).
+   - List the folder and look for a page about the same thing under a different name before deciding none exists.
 3. **Assess impact** — what aspect of the page is affected?
    - Decision status changing (e.g. `ootb → custom`)?
    - Description needing clarification?

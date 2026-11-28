@@ -52,6 +52,10 @@ Don't auto-link.
 
 Build a decision matrix: for each feature/gap that appears in multiple pages, extract decision/status from each. Flag when the same entity has incompatible values across pages without an explicit reconciliation note.
 
+A value that carries a history line — `was {old} until {date}, per {source}` — was superseded, not
+contradicted: the ingest skills write that line when a later source corrects an earlier one. Compare
+current values only, and do not flag the old value in a history line.
+
 Contradiction types:
 - **Decision drift** — same feature `decision: ootb` in one page, `decision: custom` in another, no reconciliation.
 - **Status conflict** — feature marked both `resolved` and `open`.

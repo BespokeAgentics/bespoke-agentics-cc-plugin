@@ -27,7 +27,16 @@ If `--client <slug>` is given but `{WIKI_DIR}/{GROUP_DIR}/<slug>/` is missing, l
 
 ### Phase 1 — Count pages by type
 
-For each scope:
+Read `Profile` and `Page folders` from the Vault layout block.
+
+**Project profile.** For each page folder (`plans/`, `decisions/`, `work/`, `docs/`, `components/`,
+`questions/`, `meetings/` — at the wiki root, or under each `projects/<slug>/`), count the `.md` files
+and break the count down by the `status` frontmatter value. Also derive: plans in progress, decisions
+still `proposed`, work items `blocked`, docs marked `outdated`, and open questions by priority. Render
+the dashboard with these rows in place of the client rows in the templates below; the recent
+operations and health sections are the same.
+
+**Engagement profile.** For each scope:
 
 - **Per-client (under `{WIKI_DIR}/{GROUP_DIR}/<slug>/`)**: count `.md` files in `features/`, `gaps/`, `meetings/`, `questions/`, `entities/`, `integrations/`.
 - **Platform** (only when scope = all): count `.md` files in `{WIKI_DIR}/platforms/`.

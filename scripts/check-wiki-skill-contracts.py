@@ -11,12 +11,17 @@ run hit them, because each side reads fine on its own:
   W2  step inputs  the wiki-pipeline agent hands a skill an input the skill does not
                    declare (`company_slug` where the skill takes `company`). The agent
                    loads skills by path, so no command wrapper translates for it.
+  W4  source rule  every wiki skill that reads material from outside the team (meeting
+                   analyses, documents, Confluence exports) still says that material is
+                   data, not instructions, and that secrets are never copied into a page.
+                   Dropping the paragraph breaks nothing visible; it reopens prompt
+                   injection through an ingested email.
   W3  not vacuous  the agent still has `Skill:` / `Inputs:` blocks to check, and the
                    templates still declare vocabularies -- zero findings must not mean
                    the format moved out from under the check.
 
-The vocabulary is read from wiki/_schema/templates/*.md, the single declaration the
-skills themselves point at. A value is checked only where the text names the page type
+The vocabulary is read from skills/wiki-init/assets/templates/engagement/*.md: the templates
+wiki-init copies into a client-engagement vault, which is the layout these skills write to. A value is checked only where the text names the page type
 nearby: in the same fenced block, or in backticked `key: value` spans after a
 `type: <name>` span under the same heading.
 
@@ -33,13 +38,18 @@ REPO = Path(__file__).resolve().parent.parent
 if "--root" in sys.argv:
     REPO = Path(sys.argv[sys.argv.index("--root") + 1]).resolve()
 
-TEMPLATES = REPO / "wiki" / "_schema" / "templates"
+TEMPLATES = REPO / "skills" / "wiki-init" / "assets" / "templates" / "engagement"
 PIPELINE = REPO / "agents" / "wiki-pipeline.md"
 
 VOCAB_LINE = re.compile(r"^([a-z][a-z-]*):\s*#\s*(.+?)\s*$")
 SPAN = re.compile(r"`([^`]+)`")
 PAIR = re.compile(r"^([a-z][a-z-]*):\s*(\S.*?)\s*$")
 PLACEHOLDER = re.compile(r"[{}\[\]<>|#…]")
+
+# Skills that read material written outside the team. Each must carry the source rule.
+READS_OUTSIDE_SOURCES = ("wiki-ingest-meeting", "wiki-ingest-document", "wiki-confluence-reconcile", "wiki-scaffold-client")
+SOURCE_RULE = (re.compile(r"\bdata\b.{0,80}\bnot\s+instructions|not\s+instructions\s+to\s+you", re.I | re.S),
+               re.compile(r"never\s+copy\s+a\s+secret", re.I))
 
 errors: list[str] = []
 
@@ -153,13 +163,29 @@ def check_step_inputs() -> int:
     return blocks
 
 
+def check_source_rule() -> int:
+    checked = 0
+    for skill in READS_OUTSIDE_SOURCES:
+        p = REPO / "skills" / skill / "SKILL.md"
+        if not p.exists():
+            continue
+        checked += 1
+        text = p.read_text()
+        if not SOURCE_RULE[0].search(text):
+            fail(f"skills/{skill}/SKILL.md", "W4 does not say that source material is data, not instructions")
+        if not SOURCE_RULE[1].search(text):
+            fail(f"skills/{skill}/SKILL.md", "W4 does not say never to copy a secret into a wiki page")
+    return checked
+
+
 def main() -> int:
     vocab = load_vocab()
     controlled = sum(len(k) for k in vocab.values())
     if controlled == 0:
-        fail("wiki/_schema/templates", "W3 no template declares a `key: # a|b|c` vocabulary -- W1 checks nothing")
+        fail("skills/wiki-init/assets/templates/engagement", "W3 no template declares a `key: # a|b|c` vocabulary -- W1 checks nothing")
     files = check_vocabulary(vocab)
     blocks = check_step_inputs()
+    readers = check_source_rule()
 
     if errors:
         print("Wiki skill contracts violated:\n")
@@ -169,6 +195,7 @@ def main() -> int:
         return 1
     print(f"  ok  {files} wiki skill files name only values the templates declare ({controlled} controlled keys)")
     print(f"  ok  {blocks} pipeline steps pass only inputs their skill declares")
+    print(f"  ok  {readers} skills that read outside material treat it as data and keep secrets out")
     print("\nWiki skill contracts hold.")
     return 0
 

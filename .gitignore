@@ -18,3 +18,9 @@ __pycache__/
 skills/*-workspace/
 # ...but bun-workspace is a real skill, not an eval workspace
 !skills/bun-workspace/
+
+# wiki-site output, bulk-bootstrap extract files, wiki-benchmark runs, browser-check screenshots
+/wiki-site/
+/.wiki-staging/
+/.wiki-benchmark/
+/.playwright-mcp/

@@ -39,6 +39,8 @@ Full descriptions of every skill: README.md § Skill reference.
 | Someone asks a question about the project       | `/wiki:query '<question>' --client <slug>`                |
 | Weekly maintenance or health check              | `/wiki:lint --scope full`                                 |
 | Checking wiki statistics                        | `/wiki:status`                                            |
+| Someone needs to read the wiki without Obsidian | `/wiki:site [--client <slug>] [--open]`                   |
+| Proving the wiki is worth its upkeep            | `/wiki:benchmark`                                         |
 | Syncing with Confluence                         | `/bespoke-agentics:wiki-confluence-reconcile`             |
 
 ### When to Use Each Glean Command
@@ -392,13 +394,15 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
 
     bespoke-agentics-plugin/
     ├─ skills/                        # One directory per skill (`ls skills/` is the full inventory; highlights below)
-    │  ├─ wiki-init/                  # Initialize a new wiki vault
+    │  ├─ wiki-init/                  # Project wiki as source of truth: plans, decisions, work, docs (project profile, default) or client engagements; shipped templates in assets/templates/; installs the wiki-first block in AGENTS.md
     │  ├─ wiki-scaffold-client/       # Scaffold a new client/project workspace
     │  ├─ wiki-ingest-meeting/        # Ingest meeting pipeline outputs
     │  ├─ wiki-ingest-document/       # Ingest emails, specs, PDFs
     │  ├─ wiki-confluence-reconcile/  # Bidirectional Confluence sync
     │  ├─ wiki-lint/                  # 8-dimension health check (Check 8: ontology, when installed)
     │  ├─ wiki-query/                 # Natural language search + synthesis
+    │  ├─ wiki-site/                  # Vault → one self-contained, read-only HTML site (dashboard, search, link graph; scripts/build_site.py)
+    │  ├─ wiki-benchmark/             # Wiki vs raw sources: fixed questions, blind grading, accuracy + tokens per answer + break-even (scripts/bench.py)
     │  ├─ glean-agent-toolkit/        # Scaffold, extend, and triage Glean agents
     │  ├─ bun-workspace/              # Convert/audit/extend Bun workspace monorepos
     │  ├─ progressive-disclosure/     # Layered CLAUDE.md/AGENTS.md + large-codebase config
@@ -498,7 +502,7 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
     │  ├─ codex-prompt.md             # /bespoke-agentics:codex-prompt
     │  ├─ prune-node-modules.md       # /bespoke-agentics:prune-node-modules
     │  ├─ ux-audit-*.md               # /bespoke-agentics:ux-audit-{a11y,code,quick,visual}
-    │  └─ wiki-*.md                   # /wiki:new-client, :ingest-meeting, :ingest-document, :lint, :query, :status (flat files, namespaced by `name:`)
+    │  └─ wiki-*.md                   # /wiki:new-client, :ingest-meeting, :ingest-document, :lint, :query, :status, :site, :benchmark (flat files, namespaced by `name:`)
     │
     │  NOTE: command files are thin wrappers that load one skill by path
     │  (${CLAUDE_PLUGIN_ROOT}/skills/<name>/SKILL.md). A skill with no
@@ -514,9 +518,9 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
 
 ## Getting Started
 
-1. **Initialize a wiki**: Run `/wiki:init` — it will scan your repo, ask what you are working on, and create a tailored Obsidian vault
-2. **Add a client or project**: Run `/wiki:new-client '<name>' '<platform>'`
-3. **Ingest content**: Use `/wiki:ingest-meeting` or `/wiki:ingest-document`
+1. **Initialize a wiki**: Run `/wiki:init` — it scans your repo, asks what the wiki is for, creates the vault (plans, decisions, work, docs by default), brings in existing plans and decision records, and installs a wiki-first block in `AGENTS.md`
+2. **Client-engagement wikis only — add a client**: Run `/wiki:new-client '<name>' '<platform>'`
+3. **Ingest content**: `/wiki:ingest-document` in any wiki; `/wiki:ingest-meeting` in a client-engagement wiki
 4. **Check health**: Run `/wiki:lint --scope full`
 5. **Search knowledge**: Run `/wiki:query '<question>'`
 6. **Build a Glean agent**: Run `/glean:init` — interviews for framework choice, scaffolds a runnable Python project, and offers to install the upstream Glean SDK skills

@@ -11,9 +11,9 @@
     "ontology:propose"
   ],
   "why": {
-    "wiki:query": "Wiki-First Mandate rule 1 and 'When answering questions' (CLAUDE.wiki.md): query the wiki before answering; --promote new findings.",
-    "wiki:ingest-meeting": "Wiki-First Mandate rule 2 (CLAUDE.wiki.md): the wiki MUST be updated after every content-producing operation.",
-    "wiki:ingest-document": "Wiki-First Mandate rule 2 (CLAUDE.wiki.md).",
+    "wiki:query": "The wiki-first block /wiki:init installs in AGENTS.md (skills/wiki-init/references/agents-block.md): read the wiki or run /wiki:query before working; --promote answers worth keeping.",
+    "wiki:ingest-meeting": "The engagement wiki-first block (skills/wiki-init/references/agents-block.md) and the plugin's own Wiki-First Mandate: meeting analysis belongs in the wiki before anyone relies on it.",
+    "wiki:ingest-document": "Both wiki-first blocks (skills/wiki-init/references/agents-block.md): a document, email or spec an agent is given is filed with /wiki:ingest-document.",
     "knowledge:review": "knowledge-loop SessionStart banner: 'Before a task: /knowledge:review'.",
     "knowledge:extract": "knowledge-loop SessionStart banner: 'After a task: /knowledge:extract'.",
     "db:sync": "project-db CLAUDE.md block rule 3: after changing wiki pages, run /db:sync.",

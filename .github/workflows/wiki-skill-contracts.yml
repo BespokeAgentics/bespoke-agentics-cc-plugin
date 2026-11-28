@@ -8,7 +8,7 @@ on:
     paths:
       - 'skills/wiki-*/**'
       - 'agents/wiki-pipeline.md'
-      - 'wiki/_schema/templates/**'
+      - 'skills/wiki-init/assets/templates/**'
       - 'scripts/check-wiki-skill-contracts.py'
       - 'scripts/test-check-wiki-skill-contracts.py'
       - '.github/workflows/wiki-skill-contracts.yml'
@@ -16,7 +16,7 @@ on:
     paths:
       - 'skills/wiki-*/**'
       - 'agents/wiki-pipeline.md'
-      - 'wiki/_schema/templates/**'
+      - 'skills/wiki-init/assets/templates/**'
       - 'scripts/check-wiki-skill-contracts.py'
       - 'scripts/test-check-wiki-skill-contracts.py'
   workflow_dispatch:
@@ -32,3 +32,9 @@ jobs:
 
       - name: Prove the check still rejects known regressions
         run: python3 scripts/test-check-wiki-skill-contracts.py
+
+      - name: The site generator escapes page content and stays self-contained
+        run: python3 skills/wiki-site/scripts/test_build_site.py
+
+      - name: The benchmark script validates its inputs and gets the arithmetic right
+        run: python3 skills/wiki-benchmark/scripts/test_bench.py

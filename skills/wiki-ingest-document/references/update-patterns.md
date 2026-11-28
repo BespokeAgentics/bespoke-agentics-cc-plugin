@@ -54,7 +54,19 @@ Add content:
 **Resolved by**: {Person or team if mentioned}
 ```
 
+### Pattern: recording a later correction
+
+When the document gives a newer value for the same thing, update the value and keep the old one as a
+dated history line directly under it. No contradiction notice.
+
+```markdown
+**Effort**: L
+- was M until {document-date}, per {old-source}
+```
+
 ### Pattern: noting a contradiction
+
+Use this only when both statements cannot be right and nothing shows which is current.
 
 Add a `⚠️ Contradiction Notice` section to the affected page:
 

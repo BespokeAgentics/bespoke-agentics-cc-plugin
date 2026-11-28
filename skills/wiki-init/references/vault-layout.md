@@ -1,36 +1,49 @@
-# Vault layout & Obsidian config
+# Vault layout and Obsidian configuration
 
-## Step 3 — Root directory structure
+## Step 3 — Folders
 
-Create the skeleton based on interview answers:
+Create the folders for the chosen profile and layout. Use individual `mkdir -p` calls; brace
+expansion is unreliable across shells.
+
+**Project profile, one set for the repo** (the default):
 
 ```
 {WIKI_DIR}/
-├─ .obsidian/              # Obsidian app configuration
-├_ _schema/                # Schema definition and templates
-│  └─ templates/           # 7 page-type templates
-├─ {top-level-1}/          # e.g. clients/ or projects/ or domains/
-├─ {top-level-2}/          # e.g. platforms/ (only if platforms were selected)
-├─ {org-slug}/             # e.g. acme/ — the Q5 org section (only if not skipped)
-│  └─ processes/
+├─ _schema/
+│  └─ templates/
+├─ plans/          # work to be done, and how it turned out
+├─ decisions/      # choices and their reasons
+├─ work/           # implementation that was done
+├─ docs/           # architecture, how-tos, runbooks, reference
+├─ components/     # one page per part of the system
+├─ questions/      # what is not yet settled
+└─ meetings/
 ```
 
-Adapt the top-level folders to the interview answers:
+**Project profile, one per project:** the same seven page folders under
+`{WIKI_DIR}/projects/<slug>/` for each project the user confirmed. `_schema/` stays at the root.
 
-| Q3 answer | Top-level folder |
-| --------- | ---------------- |
-| By client / customer | `clients/` |
-| By project / product | `projects/` |
-| By team / department | `teams/` |
-| By domain / topic | `domains/` |
+**Engagement profile:**
 
-Always include:
-- `platforms/` — only if Q4 platforms were selected.
-- `{org-slug}/processes/` — only if Q5 org name was provided.
+```
+{WIKI_DIR}/
+├─ _schema/
+│  └─ templates/
+├─ {clients|projects|teams|domains}/   # the grouping the user chose; /wiki:new-client fills it
+├─ platforms/                          # only if the user confirmed platforms
+└─ {org-slug}/processes/               # only if the user named a team section
+```
 
-Use individual `mkdir -p` calls. Do NOT use brace expansion (unreliable across shells).
+Git does not keep empty folders. Put an empty `.gitkeep` file in each page folder that has no page
+yet, so the layout survives a clone.
 
-## Step 4 — Obsidian configuration
+Record the result in the Vault layout block of `SCHEMA.md` (Step 5a). The other wiki skills read
+that block instead of assuming folder names.
+
+## Step 4 — Obsidian configuration (only if the user asked for it)
+
+The wiki is plain Markdown and works without Obsidian. Create these five files only when the
+interview answer was yes.
 
 ### 4a. `.obsidian/app.json`
 

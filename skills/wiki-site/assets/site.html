@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>{{TITLE}}</title>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button id="menu" class="iconbtn" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+  <a class="brand" href="#/" id="brand"></a>
+  <div class="searchbox">
+    <input id="search" type="search" placeholder="Search pages…  ( / )" autocomplete="off" aria-label="Search pages">
+  </div>
+  <span class="built" id="built"></span>
+</header>
+<div class="layout">
+  <nav id="nav" aria-label="Wiki pages"></nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<script type="application/json" id="wiki-data">{{DATA}}</script>
+<script>
+{{JS}}
+</script>
+</body>
+</html>
