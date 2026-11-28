@@ -68,6 +68,9 @@ browsable copy for readers who do not use Obsidian.
   the repo and the user's answers. Create a page or a stub only for something that exists.
 - **Never overwrite.** An existing wiki folder stops the run. In `AGENTS.md` and `CLAUDE.md`, change
   only the text between the block's markers and leave everything else as it is.
+- **Take over or point; never both.** A plan or decision record the wiki takes over is copied into a
+  typed page. A file that keeps its own home and owner gets a pointer page, not a copy (see
+  `references/schema-and-templates.md#step-7`).
 - **Importing copies; it does not delete.** When you bring an existing plan or decision record into
   the wiki, the original file stays where it is. Tell the user which originals are now duplicated so
   they can remove them or replace them with a pointer. That choice is theirs.

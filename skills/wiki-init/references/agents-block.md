@@ -18,9 +18,10 @@ them to read the wiki before acting and to update it in the same change as the w
    - `CLAUDE.md` has a line `@AGENTS.md`: nothing to do.
    - `CLAUDE.md` exists without it: add the line `@AGENTS.md` on its own at the end of the file.
    - No `CLAUDE.md`: create it containing the one line `@AGENTS.md`.
-3. If `CLAUDE.md` or `AGENTS.md` has text that contradicts the block — "save plans to `./plans/`",
-   "docs live in `docs/`" — do not edit it. Quote the line in your final summary and say that it now
-   conflicts with the wiki-first block, so the user can decide which stays.
+3. Text in `CLAUDE.md` or `AGENTS.md` that contradicts the block — "save plans to `./plans/`", "docs
+   live in `docs/`" — was put to the user at pre-flight. Do what they chose: update exactly those
+   lines to name the wiki, or leave them and list them in the final summary as conflicts still to
+   settle. Edit no other line.
 
 The block names two commands, `/wiki:query` and `/wiki:ingest-document`. Both are commands an agent
 may run without being asked. Do not add other plugin commands to the block: the rest are manual-only

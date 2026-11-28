@@ -106,7 +106,14 @@ Will anyone open this wiki in Obsidian?
   Nothing was changed. To start over, move or remove that folder yourself, then run /wiki:init again.
 ```
 
-3. Show the summary and the `AGENTS.md` block (from `references/agents-block.md`, with this project's
+3. **Look for instructions the block will contradict.** Search `CLAUDE.md`, `AGENTS.md` and any rule
+   files for lines that say where plans, decisions or docs are saved ("save each plan to `plans/`",
+   "ADRs live in `docs/adr/`"). If you find any, quote them in the summary and ask the user to choose
+   before anything is written: update those lines to name the wiki; install the block and leave the
+   lines for them to settle; or create the vault without touching the instruction files. Two
+   contradicting instructions are worse than either one, and other agents may be working under the
+   old lines right now.
+4. Show the summary and the `AGENTS.md` block (from `references/agents-block.md`, with this project's
    paths filled in), and ask for a go-ahead. The block changes how every agent in the repo behaves,
    so the user sees it before it is written.
 
@@ -119,6 +126,7 @@ Layout:           {one set for the repo | projects/<slug>/ for: a, b | clients/ 
 Bringing in:      {N plans from docs/plans/, N decisions from docs/adr/, … | nothing}
 Component pages:  {list | none}
 Obsidian config:  {yes | no}
+Conflicts:        {none | file:line "quoted text" — and what the user chose}
 AGENTS.md:        {create | add wiki-first block | replace existing wiki-first block}
 CLAUDE.md:        {already loads AGENTS.md | add "@AGENTS.md" | create with "@AGENTS.md"}
 

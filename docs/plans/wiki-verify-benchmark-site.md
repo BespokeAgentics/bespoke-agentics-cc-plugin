@@ -139,3 +139,35 @@ two plans, four decision records and a runbook outside any wiki. Checked on disk
   a list of open plans.
 
 Not run: the engagement profile of the retuned init, and the one-per-project layout.
+
+## Validation on a real project, 2026-11-28
+
+`/wiki:init` was run on the Observatory repository (Rust back end, NSH front end; a draft spec, one
+intent file, one plan and two decided proposals outside any wiki), with another agent working in the
+same repository at the time.
+
+**Result.** A project-profile vault of 42 pages: 1 plan, 2 decisions, 4 docs and 35 questions (33
+generated from the spec's open-question register, 2 from the intent). 0 broken links, 0 values
+outside the templates' lists, every page in the index. `AGENTS.md` was created with the block and
+`CLAUDE.md` loads it.
+
+**The block worked without the skill.** The other agent had not loaded any wiki skill. After reading
+`AGENTS.md` it added a work item and a question from the templates, linked them to the plan step,
+updated the index and wrote log entries in the required format. A later read-only check of the
+44-page wiki found no problems.
+
+**Two gaps found, both fixed in the skill.**
+
+1. *Conflicting instructions were reported too late.* The project's `CLAUDE.md` said plans are saved
+   to `plans/`. The skill only listed such conflicts in its final summary, after the block was
+   written. Pre-flight now searches for them, quotes them, and asks the user to choose: update those
+   lines, leave them, or create the vault without touching instruction files.
+2. *Everything chosen was copied.* For an intent file only its owner may accept, a product-facts
+   file, and snapshots of a spec maintained elsewhere, a copy is a second source of truth. The skill
+   now distinguishes files the wiki takes over (copied into typed pages) from files it points to
+   (a short doc page with a link and `covers`). It also says to generate one page per row of a long
+   register, and to rewrite relative links for the page's new location.
+
+**Observed, not changed.** A plan that the wiki took over stayed duplicated in `plans/` and drifted
+within minutes when the other agent edited the original. The user settled it by keeping the wiki
+copy. The project profile has no page type for an intent or a spec; pointer pages covered it.
