@@ -1,0 +1,5 @@
+name = "hardening-proofs"
+defaultTargets = ["HardeningProofs"]
+
+[[lean_lib]]
+name = "HardeningProofs"

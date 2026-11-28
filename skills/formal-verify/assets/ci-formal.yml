@@ -1,0 +1,81 @@
+# Formal verification jobs. Adapt paths. This file has not been run on GitHub from this
+# template: run it once with workflow_dispatch and fix paths before making it a required check.
+name: formal
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TLA_VERSION: v1.7.4
+  # shasum -a 256 tla2tools.jar for the version above. Recompute when TLA_VERSION changes.
+  TLA_SHA256: 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+
+jobs:
+  model-sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the check compares against the base branch
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Modeled source files changed only together with their specs
+        if: github.event_name == 'pull_request'
+        run: node scripts/check-model-sync.mjs --base "origin/${{ github.base_ref }}" --ext tla,lean
+      - name: Generated Lean tables match the production tables
+        run: node scripts/export-state-tables.mjs --check
+
+  tlc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache tla2tools.jar
+        id: tla
+        uses: actions/cache@v4
+        with:
+          path: tools/tla2tools.jar
+          key: tla2tools-${{ env.TLA_SHA256 }}
+      - name: Download tla2tools.jar
+        if: steps.tla.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tools
+          curl -sSL -o tools/tla2tools.jar \
+            "https://github.com/tlaplus/tlaplus/releases/download/${TLA_VERSION}/tla2tools.jar"
+      # run-tlc verifies the hash itself and refuses to run a jar that does not match.
+      - name: TLC (passing configs pass, _Buggy configs fail for their stated reason)
+        run: node scripts/run-tlc.mjs --dir specs --jar tools/tla2tools.jar --sha256 "$TLA_SHA256"
+
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache the Lean toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('proofs/lean-toolchain') }}
+      - name: Install elan (reads proofs/lean-toolchain for the pinned version)
+        run: |
+          if ! command -v "$HOME/.elan/bin/lake" >/dev/null; then
+            # Pin this URL to a commit of leanprover/elan once the job is green.
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Prove every theorem
+        working-directory: proofs
+        run: lake build

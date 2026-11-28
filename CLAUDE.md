@@ -320,6 +320,22 @@ Transforms the process (who approves which artifact); `/agentnative:suite` makes
 
 Dependency order: fast-ci → hermetic-deploy → sim-data → proof-of-work → issue-to-agent → chore-crons; `/agentnative:suite` conducts them.
 
+### When to Use Each Architectural Hardening Command
+
+| Situation                                                                                                     | Command                                                                                        |
+| ------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Run the whole hardening pass: worktree, map, closed verified waves, cold review per wave, PR description      | `/harden:run ['<scope>'] [--budget <n>w\|<n>h] [--resume] [--no-commit]`                       |
+| Map what is live, where state is written, what is duplicated, what races — ranked targets, read-only          | `/harden:map [path] [--depth quick\|standard\|deep]`                                           |
+| A status has many writers, or boolean flags contradict each other — one owner, illegal states unrepresentable | `/harden:state '<target>' [--mode plan\|implement\|full]`                                      |
+| N copies of the same loader/lifecycle, a wrapper that hides nothing, a hand-copied enum                       | `/harden:primitives '<target>' [--mode plan\|implement\|full]`                                 |
+| Lost updates, duplicate webhooks, stale responses, stuck spinners, double submits, leaked timers              | `/harden:races '<target>' [--side backend\|frontend\|both] [--mode audit\|implement\|full]`    |
+| Lock an established invariant in CI so its violation count can only fall                                      | `/harden:ratchets [rules] [--mode plan\|implement\|full]`                                      |
+| Model a race in TLA+, prove a table in Lean 4, or add property/chaos tests — wired to production code         | `/harden:formal '<target>' [--method tla\|lean\|property\|chaos\|auto]`                        |
+| Tests sleep, suites are unsharded, CI lints twice                                                             | `/harden:test-speed [path] [--mode audit\|implement\|full]`                                    |
+| Have fresh reviewers who never saw the reasoning try to break a diff                                          | `/harden:review [range] [--lenses 1,2,3,4,5]`                                                  |
+
+One contract (`skills/hardening-waves/references/contract.md`); order: map → state/primitives/races → formal/ratchets → test-speed, with `/harden:review` closing every wave. After changing `skills/arch-ratchets/scripts` or `skills/formal-verify/{scripts,assets}`, run `node --test skills/arch-ratchets/scripts/ratchet.test.mjs skills/formal-verify/scripts/formal.test.mjs` (CI: `.github/workflows/hardening-suite.yml`, which also runs real TLC and Lean on the templates).
+
 ### Agent Workflow Integration
 
 **Before starting any analysis task:**
@@ -442,6 +458,15 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
     │  ├─ agent-loop-audit/           # AI API/SDK integration → event-loop defect audit + gated fixes (silent hangs, stop_reason, deadlocks)
     │  ├─ graph-harness/              # Graph-based agent harness: contract → map → policy tiers → event log → sensors → capped loop → gates → receipt (L1–L3 bootstrap, validate-graph, run/resume, audit, upgrade-from-failure)
     │  ├─ ai-native-sdlc/             # AI-Native SDLC playbook: assess 16-play maturity, scaffold controls, drive the intent→spec→plan artifact chain
+    │  ├─ hardening-waves/            # Conductor: worktree → map → closed verified waves (10 steps each) → PR description; owns the hardening contract
+    │  ├─ entropy-map/                # Read-only: liveness, status columns + writers, duplication, race/stuck-UI hotspots, test/CI bottlenecks → ranked targets
+    │  ├─ state-ownership/            # One owner per state machine: transition table or pure total reducer, discriminated unions, functional core
+    │  ├─ shared-primitives/          # N copies → one primitive (Deletion Test); enums/error codes/contracts generated from one source
+    │  ├─ race-hardening/             # BE*/FE* catalog: CAS, atomic JSONB, idempotency, post-commit effects, generation tokens, no stuck user
+    │  ├─ arch-ratchets/              # Zero-dep ratchet runner + baseline: state-writes, json-spreads, cross-layer-imports, any-baseline, enum-copies
+    │  ├─ formal-verify/              # TLA+ (_Buggy config must fail), Lean 4 decide over exported tables, property/chaos; TLC runner + model-sync check
+    │  ├─ test-speed/                 # Fake timers, duration-balanced shards, caches, no duplicate passes; measured before/after
+    │  ├─ cold-review/                # Fresh cold-reviewer subagents per lens, briefs without author reasoning, findings confirmed or refuted
     │  ├─ fast-ci/                    # CI → native-tool swaps (TS7, oxc, uv) + fast/slow lane split
     │  ├─ issue-to-agent/             # Triage labels → auto-dispatched repro/PoC coding agents
     │  ├─ chore-crons/                # Scheduled agents for the chores devs skip (regression backfill, SDK gaps, drift)
@@ -473,6 +498,7 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
     │  │  ├─ proof-of-work.md         # /agentnative:proof-of-work
     │  │  ├─ hermetic-deploy.md       # /agentnative:hermetic-deploy
     │  │  └─ sim-data.md              # /agentnative:sim-data
+    │  ├─ harden/                     # /harden:{run,map,state,primitives,races,ratchets,formal,test-speed,review} (Architectural Hardening suite)
     │  ├─ knowledge/                  # Knowledge Loop commands (namespaced)
     │  │  ├─ init.md                  # /knowledge:init
     │  │  ├─ review.md                # /knowledge:review
@@ -511,6 +537,7 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
     │  ├─ ui-frame-analyst.md         # UI screencast frame + narration analyst
     │  ├─ prototype-screen-analyst.md # Claude Design prototype module → screen profile + theater findings
     │  ├─ community-outreach.md       # Outreach brief → channel sequence + drafted posts, claims-register-bound (drafts only, never posts)
+    │  ├─ cold-reviewer.md            # One diff, one adversarial lens, findings with numbered failing scenarios (read-only)
     │  └─ wiki-pipeline.md            # Wiki orchestration agent (3 workflows)
     ├─ channels/
     │  └─ wireframe-feedback/         # Claude Code channel: wireframe browser comments → session (+ reply tool)

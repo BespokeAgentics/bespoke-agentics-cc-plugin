@@ -1,0 +1,23 @@
+# Architecture ratchets. Add this job, or better, add its last step to an existing lint job so
+# the pipeline pays for checkout and Node setup once.
+name: ratchets
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ratchets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # --strict: a count that fell must be locked in with "ratchet.mjs tighten" in the same change.
+      - name: Architecture ratchets (counts may only stay flat or fall)
+        run: node scripts/ratchet.mjs check --strict

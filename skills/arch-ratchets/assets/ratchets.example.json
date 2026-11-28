@@ -1,0 +1,42 @@
+{
+  "baseline": "ratchets.baseline.json",
+  "ignore": ["**/*.generated.*", "src/generated/**", "**/__snapshots__/**"],
+  "rules": [
+    {
+      "id": "state-writes",
+      "description": "Direct writes to a status field outside its owner module. Owner: src/server/orders/order-status.ts.",
+      "include": ["src/server/**/*.ts"],
+      "exclude": ["src/server/orders/order-status.ts", "src/server/orders/order-status.repo.ts", "**/*.test.ts"],
+      "pattern": "\\bstatus\\s*(=(?!=)|:)\\s*['\"`]|\\bSET\\s+status\\b",
+      "flags": "i"
+    },
+    {
+      "id": "json-spreads",
+      "description": "Read-spread-write on a concurrently written JSON column. Use one atomic UPDATE (jsonb || or jsonb_set).",
+      "include": ["src/server/**/*.ts"],
+      "exclude": ["**/*.test.ts"],
+      "multiline": true,
+      "pattern": "\\b(metadata|settings|preferences)\\s*:\\s*\\{\\s*\\.\\.\\."
+    },
+    {
+      "id": "cross-layer-imports",
+      "description": "Client code importing server or database internals.",
+      "include": ["src/client/**/*.{ts,tsx}"],
+      "pattern": "from\\s+['\"](@/server/|(\\.\\./)+server/|.*/db/)"
+    },
+    {
+      "id": "any-baseline",
+      "description": "Explicit any on source files. Tests excluded.",
+      "include": ["src/**/*.{ts,tsx}"],
+      "exclude": ["**/*.test.{ts,tsx}", "**/*.d.ts"],
+      "pattern": ":\\s*any\\b|\\bas\\s+any\\b|<any>"
+    },
+    {
+      "id": "enum-copies",
+      "description": "A hand-written union that repeats two adjacent values of the canonical OrderStatus. Import the generated type instead.",
+      "include": ["src/**/*.{ts,tsx}"],
+      "exclude": ["src/server/orders/order-status.ts"],
+      "pattern": "['\"]pending['\"]\\s*\\|\\s*['\"]paid['\"]"
+    }
+  ]
+}

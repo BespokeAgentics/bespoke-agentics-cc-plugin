@@ -722,6 +722,38 @@ then dispatches each skill in the dependency order above — persisting state in
 `.agentnative/suite-state.json` so interrupted runs resume with `--resume` and repeat runs skip
 what already landed; a blocked dimension stops the chain rather than building on it.
 
+### When to Use Each Architectural Hardening Command
+
+The Architectural Hardening suite reduces architectural entropy in a live codebase through
+closed, verified waves, without breaking product behavior or external contracts. Nine skills,
+one shared contract (`skills/hardening-waves/references/contract.md`: live code first, evidence
+before change, a three-bucket decision log, exact verification reports). **entropy-map**
+(`/harden:map`) is the read-only Phase 0: what is live, every status column and each of its
+writers, duplicated flows and coupled boolean ladders, backend concurrency and client stuck-UI
+hotspots, test and CI bottlenecks, ranked by reach × harm × leverage and routed to a skill.
+**state-ownership** (`/harden:state`) gives each state machine one owner: a transition table
+behind one module for a persisted status, a discriminated union with a pure total reducer for a
+client flow, rules in a zero-I/O core. **shared-primitives** (`/harden:primitives`) lifts one
+primitive over N copies, judged by the Deletion Test, and generates enums, error codes and
+contracts from one source with a drift check. **race-hardening** (`/harden:races`) audits against
+a `BE*`/`FE*` catalog (compare-and-swap, atomic JSONB, idempotency keys, post-commit effects,
+generation tokens, cancelled timers, double-submit guards); every finding carries a numbered
+interleaving and every fix a test that failed first. **arch-ratchets** (`/harden:ratchets`)
+installs a zero-dependency ratchet runner and committed baseline so violation counts can only
+stay flat or fall, and proves each rule fires on a planted violation. **formal-verify**
+(`/harden:formal`) adds TLA+ specs (each with a `_Buggy` config that must fail for its stated
+reason), Lean 4 `decide` proofs over tables exported from production code, and property and
+chaos tests; it ships a TLC runner, a model-sync check and templates that were run against TLC
+1.7.4 and Lean 4.36.0. **test-speed** (`/harden:test-speed`) replaces real sleeps with fake
+timers, shards by duration and removes duplicate passes, measured before and after.
+**cold-review** (`/harden:review`) launches fresh `cold-reviewer` subagents, one per lens, with
+briefs that omit the author's reasoning, then confirms or refutes every finding against the code.
+**`/harden:run`** (`hardening-waves`) is the conductor: an isolated worktree, a verification
+baseline, one approval, then each wave through ten steps ending in a cold review, a decision-log
+entry and one commit; it never pushes, opens a PR or merges without a yes. Composes with
+`dead-code-sweep` (deletion), `fast-ci` (toolchain and lanes), `xstate-refactor` (when the user
+wants an XState machine) and `biome-guardrails` (the Biome `any` ratchet).
+
 ## Agents
 
 | Agent | Description |
@@ -729,6 +761,7 @@ what already landed; a blocked dimension stops the chain rather than building on
 | `ai-transparency` | Read-only scanner that reports AI transparency violations with file:line references |
 | `video-to-deliverables` | Video analysis subagent for producing configurable deliverables |
 | `wiki-pipeline` | Orchestrator for complex multi-step wiki operations: Full Meeting Ingest, Bulk Bootstrap, and Weekly Maintenance workflows |
+| `cold-reviewer` | Read-only reviewer that tries to break one diff through one adversarial lens; launched in parallel by `cold-review` with a brief that omits the author's reasoning |
 
 ## Hooks
 
@@ -749,6 +782,9 @@ Some skills require external tools:
 - **Python 3.10+**: Required for `dedupe-frames` (with `imagehash` and `Pillow` packages)
 - **uv**: Required for `elevenlabs-transcribe` (auto-installs dependencies via PEP 723)
 - **ElevenLabs API key**: Set `ELEVENLABS_API_KEY` environment variable for transcription
+- **Node 18+**: Required for the hardening suite's scripts (`arch-ratchets`, `formal-verify`)
+- **Java 11+ and `tla2tools.jar`**: Required to run TLA+ specs with `formal-verify` (the jar is downloaded and SHA256-pinned, not bundled)
+- **Lean 4 (via `elan`)**: Required to build the Lean proofs with `formal-verify`
 
 ## License
 

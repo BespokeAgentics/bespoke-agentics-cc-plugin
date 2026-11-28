@@ -1,0 +1,88 @@
+name: hardening-suite
+
+# The hardening suite ships three scripts and two templates that its skills tell users to trust:
+# the ratchet runner, the TLC runner, the model-sync check, a TLA+ spec whose buggy config must
+# fail, and a Lean project whose theorems must prove. Those claims are only true while this passes.
+on:
+  push:
+    paths:
+      - 'skills/arch-ratchets/**'
+      - 'skills/formal-verify/**'
+      - '.github/workflows/hardening-suite.yml'
+  pull_request:
+    paths:
+      - 'skills/arch-ratchets/**'
+      - 'skills/formal-verify/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  TLA_VERSION: v1.7.4
+  TLA_SHA256: 936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ratchet runner tests
+        run: node --test skills/arch-ratchets/scripts/ratchet.test.mjs
+      - name: TLC runner and model-sync tests (TLC stubbed)
+        run: node --test skills/formal-verify/scripts/formal.test.mjs
+      - name: The example Lean table matches the example production table
+        run: node skills/formal-verify/assets/lean/export-state-tables.example.mjs --check
+
+  tlc:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Cache tla2tools.jar
+        id: tla
+        uses: actions/cache@v4
+        with:
+          path: tools/tla2tools.jar
+          key: tla2tools-${{ env.TLA_SHA256 }}
+      - name: Download tla2tools.jar
+        if: steps.tla.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p tools
+          curl -sSL -o tools/tla2tools.jar \
+            "https://github.com/tlaplus/tlaplus/releases/download/${TLA_VERSION}/tla2tools.jar"
+      - name: The shipped spec passes its fixed config and fails its buggy config as stated
+        run: >
+          node skills/formal-verify/scripts/run-tlc.mjs
+          --dir skills/formal-verify/assets/tla
+          --jar tools/tla2tools.jar
+          --sha256 "$TLA_SHA256"
+
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache the Lean toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.elan
+          key: elan-${{ runner.os }}-${{ hashFiles('skills/formal-verify/assets/lean/lean-toolchain') }}
+      - name: Install elan
+        run: |
+          if [ ! -x "$HOME/.elan/bin/lake" ]; then
+            curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh \
+              | sh -s -- -y --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: The shipped theorems prove over the generated table
+        working-directory: skills/formal-verify/assets/lean
+        run: lake build
