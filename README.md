@@ -43,6 +43,7 @@ claude --plugin-dir ./bespoke-agentics-plugin
 | **pencils-down** | Set a fixed date after which building stops and shipping starts: feature ledger from plans + commits + wiki, intent interview, Finish/Trim/Disable/Cut/Defer dispositions checked against the calendar, go-live checklist, and a launch outreach plan with drafted posts via the `community-outreach` agent. |
 | **graph-harness** | Bootstrap, audit or harden a graph-based agent harness: contract-first tasks, a root map (`AGENTS.md`), tools with permission tiers enforced outside the model, an append-only event log with resume-after-kill, sensors per artifact type, capped repair loops with human escalation, a change receipt per run, a 12-question audit, and failure → Guide + Check proposals. Deterministic TypeScript scripts, zero dependencies. |
 | **edge-cases** | Enumerate the edge cases and scenarios of a feature, a plan or product brief, or recent code changes — each with a concrete trigger, the expected behavior and its source, and (for code) whether it is handled — at four levels: quick, standard, deep (adversarial verification, combined conditions, walkthroughs, test skeletons), and prove (throwaway probe tests run against the real code). |
+| **swarm-orchestrate** | Run an implementation plan as a parallel swarm of coding agents: a planner pinned to Fable at high effort cuts it into workstreams with disjoint write surfaces, frozen contracts and single-owner hotspots; a script validates the cut, simulates the schedule, sizes the swarm and renders one narrow brief per agent; after one approval each workstream is built in its own git worktree, proved by a script and an independent validator, and squash-merged into one integration branch behind a gate. |
 
 ### Pi Assistant
 
@@ -253,6 +254,36 @@ calls (`--engine agent`); no project `/commit` skill → a plain Conventional Co
 `--dry-run` → contract only. Complements the others: `plan-review` critiques a plan without building
 it, `funcspec` produces one from a UI — this one **generates a contract AND
 executes it sequentially, committing each validated workstream**. Wiki-ingested when a vault exists.
+
+### When to Use the Swarm-Orchestrate Command
+
+The Swarm-Orchestrate command runs an implementation plan as a **parallel swarm of coding agents**.
+`workstream-orchestrate` builds one workstream at a time with a human checkpoint after each; this
+one trades those checkpoints for throughput, with a design goal of a multi-day plan finished in two
+to four hours. It has three parts. **Planning:** a planner agent pinned to Fable at high effort
+(`agents/swarm-planner.md`, the one place the pin lives) cuts the plan into workstreams that can
+really run at the same time — shared types and schemas land first as **contracts**, every shared
+file (lockfile, route registry, barrel, migrations) is a declared **hotspot** with one owner, and
+each workstream has an exact **write surface** of files and directory prefixes. **Checking:** a
+zero-dependency script (`scripts/swarm.mjs`, Node 20+) validates the draft against a rule table
+(disjoint surfaces, acyclic dependencies, one provider per contract, done conditions a command can
+observe, every plan task covered), simulates the schedule for every swarm size, picks the smallest
+size close to the best, names the bottleneck, and renders one narrow **brief** per agent — its
+goal, its files, what to read first, the contracts it builds against — so no agent carries the
+whole plan. Cold **critic** agents then attack the plan for hidden coupling, and each finding is
+confirmed or refuted against the code. **Running:** after **one approval**, a rolling scheduler
+(one Workflow) starts each workstream the moment its dependencies are merged. A builder works in
+its own **git worktree** under `.claude/worktrees/`; the script proves it stayed inside its write
+surface, commits, and runs the gates; an independent validator judges the checked commit; and
+validated work is **squash-merged** as one Conventional Commit into `swarm/<slug>/integration`,
+which only ever moves forward to a commit whose fast gate was green. A failed workstream blocks
+only its dependents. The script, not an agent, owns the state machine: no commit reaches the
+integration branch without a recorded passing check and a recorded passing verdict. Runs are
+**resumable** from `.swarm/<slug>/` (git wins over the state file), and every run reports its
+**measured** speedup beside the prediction, whose minutes are labelled as uncalibrated until the
+project has run history. `--plan-only` stops at the tasking plan. It **refuses** a plan that does
+not parallelise and points to `workstream-orchestrate`. Never pushes, never opens a pull request,
+never merges into your branch, and never touches your checkout.
 
 ### When to Use the Agent-Loop Audit Command
 
@@ -762,6 +793,8 @@ wants an XState machine) and `biome-guardrails` (the Biome `any` ratchet).
 | `video-to-deliverables` | Video analysis subagent for producing configurable deliverables |
 | `wiki-pipeline` | Orchestrator for complex multi-step wiki operations: Full Meeting Ingest, Bulk Bootstrap, and Weekly Maintenance workflows |
 | `cold-reviewer` | Read-only reviewer that tries to break one diff through one adversarial lens; launched in parallel by `cold-review` with a brief that omits the author's reasoning |
+| `swarm-planner` | Pinned to Fable at high effort: decomposes one plan into a tasking plan for a parallel swarm (disjoint write surfaces, contracts, hotspots, dependency graph); launched by `swarm-orchestrate`, writes only the run directory |
+| `swarm-critic` | Read-only critic that attacks one tasking plan through one lens (files and imports, coverage and contracts, runtime and environment) from a view with the planner's reasoning removed |
 
 ## Hooks
 
@@ -783,6 +816,7 @@ Some skills require external tools:
 - **uv**: Required for `elevenlabs-transcribe` (auto-installs dependencies via PEP 723)
 - **ElevenLabs API key**: Set `ELEVENLABS_API_KEY` environment variable for transcription
 - **Node 18+**: Required for the hardening suite's scripts (`arch-ratchets`, `formal-verify`)
+- **Node 20+**: Required for `swarm-orchestrate` (plan checker, schedule simulator, worktree and merge scripts)
 - **Java 11+ and `tla2tools.jar`**: Required to run TLA+ specs with `formal-verify` (the jar is downloaded and SHA256-pinned, not bundled)
 - **Lean 4 (via `elan`)**: Required to build the Lean proofs with `formal-verify`
 

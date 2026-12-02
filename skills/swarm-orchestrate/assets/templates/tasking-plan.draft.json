@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "run": null,
+  "verdict": "",
+  "verdict_reason": "",
+  "mission": "",
+  "source_tasks": [],
+  "environment": {
+    "package_manager": "",
+    "setup": [],
+    "deps_dirs": [],
+    "env_files": [],
+    "exclusive_resources": [],
+    "ports": { "strategy": "none" },
+    "env_overrides": {}
+  },
+  "gates": {
+    "catalog": [],
+    "per_worktree": [],
+    "post_merge_fast": [],
+    "final_full": []
+  },
+  "integration": { "regenerate": [] },
+  "guardrails": [],
+  "hard_gates": [],
+  "contracts": [],
+  "hotspots": [],
+  "workstreams": [],
+  "stop_and_ask": [],
+  "definition_of_done": [],
+  "open_questions": []
+}

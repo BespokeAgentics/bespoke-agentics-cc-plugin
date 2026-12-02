@@ -115,5 +115,21 @@ results.append(check(
     f'errors={vm3.errors}',
 ))
 
+# A remote that hangs once ended the run with a traceback, and the verdicts already reached for
+# the local entries were never printed. A timeout must come back as an ordinary failed command.
+vm4 = load_validator()
+vm4.GIT_TIMEOUT_SECONDS = 0.2
+real_run = vm4.subprocess.run
+vm4.subprocess.run = lambda cmd, **kw: real_run([sys.executable, '-c', 'import time; time.sleep(5)'], **kw)
+try:
+    slow = vm4.git(['fetch', 'origin'])
+    timed_out = slow.returncode != 0 and 'timed out' in slow.stderr
+    detail = f'returncode={slow.returncode} stderr={slow.stderr!r}'
+except subprocess.TimeoutExpired as exc:
+    timed_out, detail = False, f'TimeoutExpired escaped: {exc}'
+finally:
+    vm4.subprocess.run = real_run
+results.append(check('a git timeout is a failed command, not a crash', timed_out, detail))
+
 print(f"\n{sum(results)}/{len(results)} tamper cases caught")
 sys.exit(0 if all(results) else 1)

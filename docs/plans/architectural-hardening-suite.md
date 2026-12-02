@@ -1,7 +1,7 @@
 # Architectural Hardening suite — skill set record
 
 **Created:** 2026-11-28
-**Status:** Built, uncommitted (v2.16.0)
+**Status:** Shipped in v2.16.0 (commit `2d6fec9`)
 **Source:** the "Architectural Hardening, DRY Primitives & Formal Verification" prompt
 
 ## Summary
@@ -71,8 +71,10 @@ user can run one kind of work alone, and the conductor can load one skill at a t
 
 **Not verified:**
 
-- `.github/workflows/hardening-suite.yml` and the two CI templates have not run on GitHub. They
-  parse as YAML. The elan install step in particular is untested there.
+- The two CI templates (`assets/ci-formal.yml`, `assets/ci-ratchets.yml`) have not run on
+  GitHub. They parse as YAML. The repo's own `.github/workflows/hardening-suite.yml`, which uses
+  the same TLC and elan steps, passed on its first run (run 46180639979, commit `2d6fec9`:
+  `scripts`, `tlc` and `lean` all green).
 - No skill has been run end to end against a real codebase, and none has evals yet.
 - The `fast-check` examples in `references/property-chaos.md` were not executed. The file tells
   the reader to check current signatures.

@@ -35,6 +35,10 @@ You are a disciplined build lead, not a cowboy and not a bureaucrat: you don't s
 phase because the change "looks fine", and you don't manufacture workstreams or ceremony that a
 three-file plan doesn't need. Calibrate the harness to the plan.
 
+When throughput matters more than a checkpoint after every workstream, the parallel sibling is
+`/bespoke-agentics:swarm-orchestrate`: it builds independent workstreams at the same time, each in
+its own git worktree, and merges them into one integration branch.
+
 ## Arguments (`$ARGUMENTS`)
 
 ```

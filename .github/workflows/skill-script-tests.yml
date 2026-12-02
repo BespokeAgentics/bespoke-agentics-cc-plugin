@@ -1,0 +1,49 @@
+name: skill-script-tests
+
+# Skills tell users to trust their bundled scripts: the edge-case matrix checker, the project
+# database, the ontology ratchet, the session hooks and the worktree cleanup guardrails. Each suite
+# below existed and passed locally but ran in no workflow. Zero dependencies, so each is one command.
+on:
+  push:
+    paths:
+      - 'skills/edge-cases/**'
+      - 'skills/project-db/**'
+      - 'skills/project-ontology/**'
+      - 'skills/session-hooks/**'
+      - 'skills/worktree-ops/**'
+      - '.github/workflows/skill-script-tests.yml'
+  pull_request:
+    paths:
+      - 'skills/edge-cases/**'
+      - 'skills/project-db/**'
+      - 'skills/project-ontology/**'
+      - 'skills/session-hooks/**'
+      - 'skills/worktree-ops/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: edge-cases (target resolution, case matrix checker)
+        run: python3 skills/edge-cases/scripts/test_scripts.py
+      - name: project-db (sync, typed views, guarded SQL)
+        run: python3 skills/project-db/scripts/test_db.py
+      - name: project-ontology (checker, hook, approval gate)
+        run: python3 skills/project-ontology/scripts/test_ontology.py
+      - name: session-hooks (start and stop hook templates)
+        run: python3 -m unittest discover -s skills/session-hooks/tests -p 'test_*.py'
+
+  worktree-ops:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: wt-clean guardrails (force only on request, typed confirmation)
+        run: node --test skills/worktree-ops/scripts/wt-clean.test.mjs

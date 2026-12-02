@@ -1,0 +1,47 @@
+name: swarm-orchestrate
+
+# The swarm-orchestrate skill tells users that a script, not an agent, decides what reaches the
+# integration branch: ownership is proved, gates are run, the branch only moves forward to a gated
+# commit, and the prediction models the scheduler that actually runs. Those claims are only true
+# while these suites pass. Zero dependencies, so this is one command.
+on:
+  push:
+    paths:
+      - 'skills/swarm-orchestrate/**'
+      - 'agents/swarm-planner.md'
+      - 'agents/swarm-critic.md'
+      - '.github/workflows/swarm-orchestrate.yml'
+  pull_request:
+    paths:
+      - 'skills/swarm-orchestrate/**'
+      - 'agents/swarm-planner.md'
+      - 'agents/swarm-critic.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Foundation, plan checker, simulator, scheduler template, worktree and merge commands
+        run: node --test skills/swarm-orchestrate/scripts/*.test.mjs
+      - name: The rule table in the reference matches the checker
+        run: node skills/swarm-orchestrate/scripts/swarm.mjs plan rules --check skills/swarm-orchestrate/references/tasking-plan.md
+      - name: The planner's pin is readable from its one location
+        run: node skills/swarm-orchestrate/scripts/swarm.mjs planner-pin
+
+  oldest-supported-node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: The suites pass on Node 20, the documented minimum
+        run: node --test skills/swarm-orchestrate/scripts/*.test.mjs

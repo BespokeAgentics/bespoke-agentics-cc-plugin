@@ -177,6 +177,14 @@ The data-display craft layer; `ux-audit` covers general Nielsen/Norman heuristic
 
 Sequential plan execution: one Conventional Commit per validated workstream (`--no-commit` to skip), with a human checkpoint between.
 
+### When to Use the Swarm-Orchestrate Command
+
+| Situation | Command |
+| --- | --- |
+| Run a multi-day plan as a parallel swarm: a planner pinned to Fable at high effort cuts it into workstreams with disjoint write surfaces, a script sizes the swarm and renders one narrow brief per agent, then after one approval each workstream builds in its own git worktree and merges validated into one integration branch | `/bespoke-agentics:swarm-orchestrate '<plan-path-or-task>' [--plan-only] [--budget <n>h\|<n>m] [--max-agents N] [--planner <model>[:<effort>]] [--workers auto\|inherit\|<model>] [--engine workflow\|agent] [--out <dir>] [--resume [<slug>]] [--retry-failed] [--force]` |
+
+Parallel plan execution: throughput over checkpoints (`workstream-orchestrate` is the sequential sibling with a human checkpoint per workstream); refuses and points there when the plan does not parallelise. The planner's model pin lives only in `agents/swarm-planner.md`. After changing `skills/swarm-orchestrate/scripts` or its Workflow template, run `node --test skills/swarm-orchestrate/scripts/*.test.mjs` (CI: `.github/workflows/swarm-orchestrate.yml`).
+
 ### When to Use the Agent-Loop Audit Command
 
 | Situation                                                                                                                                                     | Command                                                                                   |
@@ -445,6 +453,7 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
     │  ├─ misunderstanding/           # Wrong inference → source-quoted inference ledger → targeted interview → source correction + work disposition (user-invoked)
     │  ├─ skill-reverse-engineer/     # Target skill → determinism audit (DS/TP/CT/VF/AM/RB/KM + host grounding) → gated refactor or hardened new version
     │  ├─ workstream-orchestrate/     # Plan → kickoff contract → sequential per-WS code→validate→commit (Workflow) + hard-gate proofs
+    │  ├─ swarm-orchestrate/          # Plan → Fable-planned tasking plan (disjoint write surfaces, contracts, hotspots, sized swarm) → one approval → worktree per workstream: build → script check → validate → gated squash-merge
     │  ├─ microdots-port-prototype/   # Claude Design prototype → extracted source → inferred + validated MicroDots build plan
     │  ├─ microdots-port-app/         # Whole app → MicroDots framework port (composition proposal, gated waves)
     │  ├─ microdots-port-feature/     # ONE feature out of an app → standalone micro-app in a micros workspace
@@ -538,6 +547,8 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
     │  ├─ prototype-screen-analyst.md # Claude Design prototype module → screen profile + theater findings
     │  ├─ community-outreach.md       # Outreach brief → channel sequence + drafted posts, claims-register-bound (drafts only, never posts)
     │  ├─ cold-reviewer.md            # One diff, one adversarial lens, findings with numbered failing scenarios (read-only)
+    │  ├─ swarm-planner.md            # Pinned fable/high: plan → tasking-plan.draft.json for a parallel swarm (writes only the run dir)
+    │  ├─ swarm-critic.md             # Cold read-only critic: one tasking plan, one lens, hidden-coupling findings with scenarios
     │  └─ wiki-pipeline.md            # Wiki orchestration agent (3 workflows)
     ├─ channels/
     │  └─ wireframe-feedback/         # Claude Code channel: wireframe browser comments → session (+ reply tool)

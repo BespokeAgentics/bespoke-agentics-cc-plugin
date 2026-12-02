@@ -1,0 +1,80 @@
+{
+  "_note": "Files several workstreams would otherwise all need. `intake facts` matches every path tracked at base_sha against these classes, in this order; the first class that matches a path wins. High confidence means a covered, undeclared candidate is an error (E-HOTSPOT-UNDECLARED); low confidence is a warning (W-HOTSPOT-CANDIDATE). `content` is a POSIX extended regular expression run with `git grep -E` at base_sha (no \\s or \\d).",
+  "_provenance": { "source": "author list, inferred from common project layouts; not measured" },
+  "ignore_segments": ["node_modules", "vendor", "third_party", ".git", "dist", "build", "target", ".next", ".venv", "venv", "__pycache__"],
+  "classes": [
+    {
+      "kind": "lockfile", "confidence": "high",
+      "basenames": [
+        "pnpm-lock.yaml", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock", "bun.lock", "bun.lockb",
+        "uv.lock", "poetry.lock", "Pipfile.lock", "pdm.lock", "Cargo.lock", "go.sum", "Gemfile.lock",
+        "composer.lock", "mix.lock", "flake.lock", "Package.resolved", "Podfile.lock", "packages.lock.json"
+      ],
+      "evidence": "lockfile: every dependency change rewrites it"
+    },
+    {
+      "kind": "manifest", "confidence": "high",
+      "basenames": [
+        "package.json", "pnpm-workspace.yaml", "pyproject.toml", "requirements.txt", "Pipfile",
+        "Cargo.toml", "go.mod", "Gemfile", "composer.json", "mix.exs", "Package.swift", "Podfile",
+        "build.gradle", "build.gradle.kts", "pom.xml"
+      ],
+      "evidence": "dependency manifest: a new package from any workstream lands here"
+    },
+    {
+      "kind": "migrations", "confidence": "high",
+      "dir_segments": ["migrations", "migrate", "alembic", "drizzle"],
+      "evidence": "migration directory: files are ordered, so two new ones collide on the next number"
+    },
+    {
+      "kind": "generated", "confidence": "low",
+      "path_regex": "(^|/)(__generated__|generated|__snapshots__)/|\\.(generated|gen)\\.[a-z]+$|\\.snap$|\\.pb\\.go$|_pb2\\.py$|\\.g\\.dart$",
+      "evidence": "generated output: rebuilt by a command, never edited by hand"
+    },
+    {
+      "kind": "i18n", "confidence": "low",
+      "path_regex": "(^|/)(locales?|i18n|translations|lang|messages)/.*\\.(json|ya?ml|po|properties|arb)$",
+      "evidence": "translation catalog: every feature adds keys to it"
+    },
+    {
+      "kind": "registry", "confidence": "low",
+      "path_regex": "(^|/)(routes?|routers?|registry|urls|plugins|commands|handlers|reducers|store|schema)(\\.[a-z]+|/index\\.[a-z]+)$",
+      "evidence": "registry: every feature adds an entry to it"
+    },
+    {
+      "kind": "barrel", "confidence": "low",
+      "basenames": ["index.ts", "index.tsx", "index.js", "index.jsx", "index.mjs", "mod.rs", "lib.rs", "__init__.py"],
+      "content": "^[[:space:]]*(export[[:space:]]+(\\*|type[[:space:]]+\\{|\\{)|pub[[:space:]]+(mod|use)[[:space:]]|from[[:space:]]+\\.[A-Za-z0-9_.]*[[:space:]]+import[[:space:]])",
+      "min_hits": 1,
+      "evidence": "barrel of exports"
+    }
+  ],
+  "package_managers": [
+    { "lockfile": "pnpm-lock.yaml", "name": "pnpm" },
+    { "lockfile": "bun.lock", "name": "bun" },
+    { "lockfile": "bun.lockb", "name": "bun" },
+    { "lockfile": "yarn.lock", "name": "yarn" },
+    { "lockfile": "package-lock.json", "name": "npm" },
+    { "lockfile": "npm-shrinkwrap.json", "name": "npm" },
+    { "lockfile": "uv.lock", "name": "uv" },
+    { "lockfile": "poetry.lock", "name": "poetry" },
+    { "lockfile": "Pipfile.lock", "name": "pipenv" },
+    { "lockfile": "pdm.lock", "name": "pdm" },
+    { "lockfile": "Cargo.lock", "name": "cargo" },
+    { "lockfile": "go.sum", "name": "go" },
+    { "lockfile": "Gemfile.lock", "name": "bundler" },
+    { "lockfile": "composer.lock", "name": "composer" },
+    { "lockfile": "mix.lock", "name": "mix" }
+  ],
+  "manifest_fallbacks": [
+    { "manifest": "package.json", "name": "npm" },
+    { "manifest": "pyproject.toml", "name": "pip" },
+    { "manifest": "requirements.txt", "name": "pip" },
+    { "manifest": "Cargo.toml", "name": "cargo" },
+    { "manifest": "go.mod", "name": "go" },
+    { "manifest": "Gemfile", "name": "bundler" }
+  ],
+  "compose_files": ["docker-compose.yml", "docker-compose.yaml", "compose.yml", "compose.yaml"],
+  "port_grep": "(listen\\([[:space:]]*|PORT[[:space:]]*(\\|\\||\\?\\?|=|:)[[:space:]]*['\"]?|port[[:space:]]*[:=][[:space:]]*['\"]?|localhost:|127\\.0\\.0\\.1:|0\\.0\\.0\\.0:)[0-9]{4,5}",
+  "port_exclude": ["*.md", "*.lock", "*-lock.*", "*.svg", "*.snap", "*.min.js", "*.map", "*.patch", "*.diff"]
+}

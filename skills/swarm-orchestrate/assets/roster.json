@@ -1,0 +1,18 @@
+{
+  "_note": "Model aliases only, never versioned model ids. The first rule whose conditions all match wins; a null condition matches anything.",
+  "courier": { "model": "haiku", "effort": "low" },
+  "rules": [
+    { "id": "R1", "kinds": ["contract", "integration", "migration"], "risks": null, "hard_gate": null,
+      "build": { "model": "opus", "effort": "high" }, "validate": { "model": "opus", "effort": "high" } },
+    { "id": "R2", "kinds": null, "risks": ["high"], "hard_gate": null,
+      "build": { "model": "opus", "effort": "high" }, "validate": { "model": "opus", "effort": "high" } },
+    { "id": "R3", "kinds": null, "risks": null, "hard_gate": true,
+      "build": { "model": "opus", "effort": "high" }, "validate": { "model": "opus", "effort": "high" } },
+    { "id": "R4", "kinds": ["feature", "refactor"], "risks": ["medium"], "hard_gate": null,
+      "build": { "model": "sonnet", "effort": "high" }, "validate": { "model": "opus", "effort": "high" } },
+    { "id": "R5", "kinds": ["docs"], "risks": null, "hard_gate": null,
+      "build": { "model": "sonnet", "effort": "low" }, "validate": { "model": "sonnet", "effort": "medium" } },
+    { "id": "R6", "kinds": null, "risks": null, "hard_gate": null,
+      "build": { "model": "sonnet", "effort": "medium" }, "validate": { "model": "sonnet", "effort": "high" } }
+  ]
+}

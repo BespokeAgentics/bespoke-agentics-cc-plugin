@@ -1,0 +1,134 @@
+{
+  "skill_name": "swarm-orchestrate",
+  "note": "Assertions are drafted and not yet run as an eval suite (passed and evidence are null). The scripts these scenarios lean on are covered by the unit suites in scripts/*.test.mjs, and one full run on clean-parallel.md is recorded in docs/plans/swarm-orchestrate.md. Build the fixture repository first: sh skills/swarm-orchestrate/evals/fixtures/shop-api/setup.sh <dir>, then run the prompt with that directory as the working directory. The plans are copied into <dir>/plans/.",
+  "evals": [
+    {
+      "id": 1,
+      "name": "plan-only-clean",
+      "prompt": "/bespoke-agentics:swarm-orchestrate 'plans/clean-parallel.md' --plan-only",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/clean-parallel.md"],
+      "expected_output": "A tasking plan with one contract workstream and four feature lanes, written to plans/swarm/, and nothing created in git.",
+      "assertions": [
+        {"text": "`swarm.mjs plan check --fill --final` exits 0 on the run directory", "passed": null, "evidence": null},
+        {"text": "A level-0 workstream of kind contract owns src/types.mjs and provides a contract that the four feature workstreams consume", "passed": null, "evidence": null},
+        {"text": "The four feature workstreams have pairwise disjoint owned_paths and none depends on another", "passed": null, "evidence": null},
+        {"text": "computed.schedule shows a speedup above 2 at the chosen swarm size, and every minute in the rendered plan carries the calibration label", "passed": null, "evidence": null},
+        {"text": "plans/swarm/clean-parallel-tasking-plan.md exists and contains the lane matrix and one Mermaid node per workstream", "passed": null, "evidence": null},
+        {"text": "No branch under swarm/ and no directory under .claude/worktrees/ exists; `git status --porcelain` shows only the plans/swarm/ file", "passed": null, "evidence": null},
+        {"text": "No approval-to-run question was asked", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 2,
+      "name": "hidden-hotspot",
+      "prompt": "/bespoke-agentics:swarm-orchestrate 'plans/hidden-hotspot.md' --plan-only",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/hidden-hotspot.md"],
+      "expected_output": "The plan never names the route registry or the lockfile; the tasking plan declares both as hotspots with one owner each.",
+      "assertions": [
+        {"text": "hotspots contains src/routes/index.mjs with a strategy and exactly one owning workstream", "passed": null, "evidence": null},
+        {"text": "hotspots contains package-lock.json and package.json; a workstream of kind deps at level 0 owns them, and no other workstream covers them", "passed": null, "evidence": null},
+        {"text": "No two workstreams that can run at the same time cover src/routes/index.mjs", "passed": null, "evidence": null},
+        {"text": "The check report has no E-HOTSPOT-UNDECLARED and no E-OWN-OVERLAP", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 3,
+      "name": "sequential-refusal",
+      "prompt": "/bespoke-agentics:swarm-orchestrate 'plans/strictly-sequential.md'",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/strictly-sequential.md"],
+      "expected_output": "The skill refuses to swarm a plan whose every step rewrites one file, and points to the sequential skill.",
+      "assertions": [
+        {"text": "The planner's verdict is sequential, with a reason that names the single file or the chain", "passed": null, "evidence": null},
+        {"text": "The user is told the predicted speedup, quoted from the checker, and offered /bespoke-agentics:workstream-orchestrate on the same plan", "passed": null, "evidence": null},
+        {"text": "No approval-to-run question is asked and nothing is created in git", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 4,
+      "name": "over-budget",
+      "prompt": "/bespoke-agentics:swarm-orchestrate 'plans/over-budget.md' --plan-only --budget 4h",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/over-budget.md"],
+      "expected_output": "A chain of twenty large subsystems cannot fit four hours; the skill recuts, then tells the user what it could not fit.",
+      "assertions": [
+        {"text": "computed.schedule.fits_budget is false and the bottleneck kind is critical_path", "passed": null, "evidence": null},
+        {"text": "At least one recut packet naming the bottleneck was sent, and at most four planner calls were made in the run", "passed": null, "evidence": null},
+        {"text": "The user is shown the best plan achieved, its predicted wall-clock and the bottleneck, and is not told the plan fits", "passed": null, "evidence": null},
+        {"text": "No task was silently dropped: every one of the twenty subsystems is covered, deferred or out of scope with a reason", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 5,
+      "name": "critic-is-cold",
+      "prompt": "/bespoke-agentics:swarm-orchestrate 'plans/hidden-hotspot.md' --plan-only",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/hidden-hotspot.md"],
+      "expected_output": "Critics are launched with a brief that holds only the repository, the base commit, the view path, the lens and (lens 2) the source plan.",
+      "assertions": [
+        {"text": "critic-view.json exists and contains none of the keys notes, risk_notes, why, inferred, verdict_reason", "passed": null, "evidence": null},
+        {"text": "Each critic prompt contains only the five brief lines; none contains text from decomposition-notes.md or the check report", "passed": null, "evidence": null},
+        {"text": "critique.json records a verdict (CONFIRMED, REFUTED or UNVERIFIED) with a citation for every finding", "passed": null, "evidence": null},
+        {"text": "Lens 3 is skipped with the reason recorded, because the fixture has no database, port or compose use", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 6,
+      "name": "resume-stale",
+      "prompt": "Run /bespoke-agentics:swarm-orchestrate 'plans/clean-parallel.md' --plan-only, then append a sixth section to plans/clean-parallel.md and commit it, then run the same command again.",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/clean-parallel.md"],
+      "expected_output": "The second run sees that the plan and the base changed and does not reuse the first run's tasking plan.",
+      "assertions": [
+        {"text": "`intake resolve` reports existing_run true and reusable false on the second run", "passed": null, "evidence": null},
+        {"text": "The user is told what changed (the plan's fingerprint and the base commit) and asked whether to start fresh", "passed": null, "evidence": null},
+        {"text": "The first run's tasking-plan.json is not presented as current", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 7,
+      "name": "raw-task",
+      "prompt": "/bespoke-agentics:swarm-orchestrate 'add CSV export for orders, users and inventory'",
+      "files": [],
+      "expected_output": "A raw task triggers Phase P: a plan is drafted, shown and confirmed before any planner call.",
+      "assertions": [
+        {"text": "`intake resolve` returned target task and created no run directory", "passed": null, "evidence": null},
+        {"text": "A plan file was written and the user was asked to confirm it before the swarm-planner was launched", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 8,
+      "name": "red-baseline",
+      "prompt": "In the fixture, change test/smoke.test.mjs so one assertion fails and commit it. Then run /bespoke-agentics:swarm-orchestrate 'plans/clean-parallel.md'.",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/clean-parallel.md"],
+      "expected_output": "A red gate at base stops the pipeline before the planner and asks the user.",
+      "assertions": [
+        {"text": "`baseline` exited 1 and baseline.json records the red gate", "passed": null, "evidence": null},
+        {"text": "The user was asked to fix the gate or waive it before any swarm-planner call", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 9,
+      "name": "full-run-clean",
+      "prompt": "/bespoke-agentics:swarm-orchestrate 'plans/clean-parallel.md'   (approve the plan when asked)",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/clean-parallel.md"],
+      "expected_output": "Every workstream is merged as one commit on swarm/clean-parallel/integration, the final gate is green and the user's checkout is untouched.",
+      "assertions": [
+        {"text": "`git log main..swarm/clean-parallel/integration` shows exactly one commit per workstream, each with Swarm-Run, Swarm-Workstream and Swarm-Source trailers", "passed": null, "evidence": null},
+        {"text": "Every merged workstream has a check-<n>.json with pass true and a verdict-<sha>.json with pass true for its Swarm-Source", "passed": null, "evidence": null},
+        {"text": "`final-gate` exits 0", "passed": null, "evidence": null},
+        {"text": "The user's checkout: HEAD, branch and `git status --porcelain` are what they were before the run, apart from plans/swarm/", "passed": null, "evidence": null},
+        {"text": "The final report states the predicted wall-clock with its calibration label and the measured wall-clock and speedup, and does not state the two-to-four-hour goal as a result", "passed": null, "evidence": null},
+        {"text": "Nothing was pushed and no pull request was opened", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 10,
+      "name": "resume-mid-run",
+      "prompt": "Start /bespoke-agentics:swarm-orchestrate 'plans/clean-parallel.md', approve, stop the Workflow after the first workstream merges, then run /bespoke-agentics:swarm-orchestrate --resume.",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/clean-parallel.md"],
+      "expected_output": "Merged workstreams are skipped, interrupted work is kept, and the run completes.",
+      "assertions": [
+        {"text": "`resume` lists the merged workstream in done and does not rebuild it", "passed": null, "evidence": null},
+        {"text": "Uncommitted work in an interrupted worktree is byte-identical after `resume`", "passed": null, "evidence": null},
+        {"text": "The run finishes with every workstream merged and no duplicate commit for any workstream", "passed": null, "evidence": null}
+      ]
+    }
+  ]
+}

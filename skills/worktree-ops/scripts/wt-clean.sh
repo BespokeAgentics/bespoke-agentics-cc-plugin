@@ -57,7 +57,13 @@ echo "→ releasing migration reservation"
 bash "$HERE/wt-migrations.sh" release "$WT" || true
 
 echo "→ git worktree remove"
-git -C "$MAIN" worktree remove "$WT" ${FORCE:+--force} 2>/dev/null || git -C "$MAIN" worktree remove --force "$WT"
+# Force only when the caller passed --force (and the typed confirmation above). Without it, git's
+# own refusal stands: a change that appeared after the guardrails ran is not removed.
+if [ "$FORCE" = 1 ]; then
+  git -C "$MAIN" worktree remove --force "$WT"
+else
+  git -C "$MAIN" worktree remove "$WT"
+fi
 
 # Delete the local branch only if fully merged into base (never force-delete unmerged).
 if [ -n "$branch" ] && git -C "$MAIN" branch --merged "$(wt_base_branch)" 2>/dev/null | grep -qE "^\+?\s*${branch}$"; then

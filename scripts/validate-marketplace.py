@@ -88,17 +88,28 @@ def bare_git_env() -> dict[str, str]:
     return env
 
 
+GIT_TIMEOUT_SECONDS = 120
+
+
 def git(args: list[str], cwd: Path | None = None) -> subprocess.CompletedProcess:
     # -c credential.helper= empties the helper list whatever scope set it,
     # including a helper compiled into a vendor's system config.
-    return subprocess.run(
-        ["git", "-c", "credential.helper=", *args],
-        cwd=str(cwd) if cwd else None,
-        env=bare_git_env(),
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
+    cmd = ["git", "-c", "credential.helper=", *args]
+    try:
+        return subprocess.run(
+            cmd,
+            cwd=str(cwd) if cwd else None,
+            env=bare_git_env(),
+            capture_output=True,
+            text=True,
+            timeout=GIT_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        # A slow remote is one failed entry, not a crash: an uncaught timeout used to end the
+        # run with a traceback and discard every verdict already reached, the local ones included.
+        return subprocess.CompletedProcess(
+            cmd, 124, stdout="", stderr=f"git {args[0]} timed out after {GIT_TIMEOUT_SECONDS}s"
+        )
 
 
 def check_local(name: str, rel: str, declared_version: str | None) -> None:
