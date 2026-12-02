@@ -406,6 +406,7 @@ Local environment for every result: macOS arm64, Node 26.7, a session on Fable 5
 | 5 | Full run of `clean-parallel.md` on the fixture repo | Pass | 5 of 5 merged, one commit per workstream on `swarm/clean-parallel/integration`, each with one passing check and one passing verdict. Final gate green (27 of 27 tests). The user's checkout is byte-identical: `HEAD` and index unchanged, the one untracked file has the hash recorded at `init`, 0 escapes. `cleanup` removed all 6 worktrees |
 | 6 | Kill the scheduler mid-run, then resume | Pass, and it found a defect | Stopped with 2 merged and 3 checked. `resume` listed the 2 as done and sent the 3 to validation; 30 in-flight files were byte-identical before and after; the 2 merged workstreams got no new event; the run completed with 7 agents in about 60 s |
 | 7 | Fix-first suites (defects 1 and 3) | Pass | `wt-clean.test.mjs` 5 of 5; edge-cases 54, project-db 23, project-ontology 61 (1 skipped), session-hooks 8 |
+| 8 | First CI run on GitHub (commit `0d03c47`) | 3 of 4 workflows passed; `swarm-orchestrate` failed one test, fixed | `skill-script-tests`, `marketplace` and `invocation-policy` green. `swarm-orchestrate` run 46816552774: 1 of 320 failed on Node 20 and on Node 22 (see the defect table). After the fix: 320 of 320 locally on Node 20.20, 22.23 and 26.7 |
 
 ### The live run in numbers (`clean-parallel`, 5 workstreams, 3 agents)
 
@@ -451,6 +452,7 @@ In the new skill, found by the build and by the live run:
 | Live run | A critic opened a builder brief, which weakens "cold" | `agents/swarm-critic.md` limits it to the stripped view |
 | Kill and resume | A killed scheduler writes no pause event, so `report` charged the 10.5 hours it was dead to the wall-clock and to every workstream waiting for a validator (634 min each) | `report.mjs` treats the stretch from the last event to the resume as paused and states it; `metrics.json` carries `unrecorded_stops` and `unrecorded_stop_minutes`; documented in `references/state-and-resume.md` |
 | Planner, sequential fixture | A workstream that a revise or recut removed kept its briefs in the run directory | `writeBriefs` removes brief files the plan no longer names and leaves other files alone |
+| First CI run | A test defect, not a scheduler defect: `template.test.mjs` asserted that a trapped global is recorded exactly once per read. One read of a throwing accessor on a `vm` context's global runs the accessor once on Node 26, twice on Node 20 and three times on Node 22 (measured). The suites had only run on Node 26 | The test asserts which trap fired, not how often |
 
 ### Deviations from the plan
 
@@ -465,8 +467,9 @@ In the new skill, found by the build and by the live run:
 
 ### Not verified
 
-- Neither new CI workflow has run on GitHub, and the suites have not run on Node 20 or 22 (local
-  Node is 26.7).
+- On GitHub's Linux runner three provisioning tests skip, because its filesystem cannot clone
+  copy-on-write. The clone path (a new worktree clones its dependency directories, and waits for
+  the provision lock) is tested only on macOS with APFS. The install path runs everywhere.
 - No run on a real repository or a multi-day plan. The size priors are unmeasured, and one toy
   run is the only comparison of predicted against measured.
 - A kill during a build with uncommitted work in a worktree. The live kill landed after all three

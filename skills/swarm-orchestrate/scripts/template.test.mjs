@@ -217,7 +217,10 @@ test('the sandbox really is poisoned: clock, randomness and Node globals throw a
   ]) {
     const { context, touched } = sandbox()
     await assert.rejects(compile(context, `return ${code}`)(), undefined, code)
-    assert.deepEqual(touched, [name])
+    // Which trap fired, not how often. One read of a throwing accessor on a vm context's global
+    // runs the accessor once on Node 26, twice on Node 20 and three times on Node 22 (measured:
+    // the vm module's lookup retries after the throw). An accessor that returns runs once on all.
+    assert.deepEqual([...new Set(touched)], [name], code)
   }
   const { context } = sandbox()
   const left = vm.runInContext('Object.getOwnPropertyNames(globalThis)', context)
