@@ -1,7 +1,7 @@
 ---
 name: swarm-orchestrate
-description: "Manual only (/bespoke-agentics:swarm-orchestrate). Run an implementation plan as a parallel swarm of coding agents. A planner pinned to Fable at high effort cuts the plan into workstreams with disjoint write surfaces, frozen contracts and single-owner hotspots; a script checks the cut, simulates the schedule, picks the swarm size and renders one narrow brief per agent. After one approval, each workstream is built in its own git worktree, proved by a script and an independent validator, and squash-merged into one integration branch behind a gate. Given a raw task instead of a plan, it drafts and confirms a plan first. Refuses and points to workstream-orchestrate when the plan does not parallelise. Never pushes, opens a pull request or merges into your branch. Distinct from workstream-orchestrate (sequential, one human checkpoint per workstream): this one trades checkpoints for throughput."
-argument-hint: "'<plan-path-or-task>' [--plan-only] [--budget <n>h|<n>m] [--max-agents N] [--planner <model>[:<effort>]] [--workers auto|inherit|<model>] [--engine workflow|agent] [--out <dir>] [--resume [<slug>]] [--retry-failed] [--force]"
+description: "Manual only (/bespoke-agentics:swarm-orchestrate). Run an implementation plan as a parallel swarm of coding agents. A planner pinned to Fable at high effort cuts the plan into workstreams with disjoint write surfaces, frozen contracts and single-owner hotspots; a script checks the cut, simulates the schedule, picks the swarm size and renders one narrow brief per agent. After one approval, each workstream is built in its own git worktree, proved by a script and an independent validator, and squash-merged into one integration branch behind a gate. Given a raw task instead of a plan, it drafts and confirms a plan first. Refuses and points to workstream-orchestrate when the plan does not parallelise. Never pushes, opens a pull request or merges into your branch. Distinct from workstream-orchestrate (sequential, one human checkpoint per workstream): this one trades checkpoints for throughput. Every run gets a live progress page from the companion swarm-tracker, with pictures the run's own tests took, unless --no-tracker (or --no-screens for the pictures) is given."
+argument-hint: "'<plan-path-or-task>' [--plan-only] [--budget <n>h|<n>m] [--max-agents N] [--planner <model>[:<effort>]] [--workers auto|inherit|<model>] [--engine workflow|agent] [--out <dir>] [--no-tracker] [--no-screens] [--resume [<slug>]] [--retry-failed] [--force]"
 disable-model-invocation: true
 ---
 
@@ -37,7 +37,7 @@ a promise: say what the prediction is and what was measured, never the goal as i
 ```
 '<plan-path-or-task>' [--plan-only] [--budget <n>h|<n>m] [--max-agents N]
                       [--planner <model>[:<effort>]] [--workers auto|inherit|<model>]
-                      [--engine workflow|agent] [--out <dir>]
+                      [--engine workflow|agent] [--out <dir>] [--no-tracker] [--no-screens]
                       [--resume [<slug>]] [--retry-failed] [--force]
 ```
 
@@ -55,6 +55,10 @@ a promise: say what the prediction is and what was measured, never the goal as i
   session. Falls back to `agent` when the Workflow tool is not available.
 - `--out` — where the human tasking plan is written. Default `plans/swarm`; the project's wiki
   plans directory when it has a wiki.
+- `--no-tracker` — do not create the progress page (see **Progress page**). The same applies when
+  the user says in their own words that they do not want one. `--plan-only` makes no page either.
+- `--no-screens` — keep the progress page but upload no pictures to it. The same applies when the
+  user says they do not want pictures.
 - `--resume [<slug>]` — continue a run. No slug means the most recent run under `.swarm/`.
 - `--retry-failed` — with `--resume`, also retry workstreams that failed or were parked.
 - `--force` — move an existing run directory for this plan aside and start fresh.
@@ -72,6 +76,8 @@ PLAN_PATH    = the plan file (given, or written by Phase P)
 OUT_DIR      = --out, else the wiki plans directory if a wiki exists, else plans/swarm
 BASE_SHA     = HEAD at intake, recorded in intake.json
 TEMPLATE     = {SKILL_DIR}/assets/workflow-templates/swarm-dag.mjs
+TRACKER      = on, unless --no-tracker, --plan-only, or the user declined a progress page
+TRACKER_SKILL = {PLUGIN_ROOT}/skills/swarm-tracker/SKILL.md
 ```
 
 Every `swarm.mjs` command prints exactly one JSON object and uses the exit codes in
@@ -108,9 +114,12 @@ Phase 8  Close          script     record, full gate, report, cleanup
 4. Read the repository's conventions: root `CLAUDE.md` and `AGENTS.md`, and those of each
    subsystem the plan touches.
 5. Run `{SWARM} planner-pin` and note the model and effort (or the `--planner` override).
+6. With `TRACKER` on, read `TRACKER_SKILL` in full now. Its arguments are this run's slug, plus
+   `--no-screens` when that was given; its paths are relative to its own directory. Follow it
+   beside the phases below, as **Progress page** describes.
 
 Print a pre-flight summary: plan, slug, base commit, budget, agent cap and why, planner model and
-effort, engine.
+effort, engine, and whether the progress page and its pictures are on.
 
 ## Phase P — Plan draft (raw task only)
 
@@ -158,6 +167,9 @@ bottleneck), writes `tasking-plan.json` and renders the briefs.
 
 Then run `{RUN} plan render plan --out {OUT_DIR}` to write the human tasking plan.
 
+With `TRACKER` on, the first check that exits 0 creates the progress page (the tracker's Step 1).
+Later checks refresh it.
+
 ## Phase 4 — Critique
 
 Follow "Critics" in `references/packets.md`: write the critic view, launch one `swarm-critic` per
@@ -185,7 +197,8 @@ Run `{RUN} plan check --fill --final`, then render the plan again. Show the user
 - the top three risks (warnings, unverified findings, inferred elements);
 - how many agents will run in total, and that the result lands on `swarm/{SLUG}/integration`
   without touching their branch;
-- the path of the tasking plan file.
+- the path of the tasking plan file;
+- with `TRACKER` on, the progress page's link.
 
 With `--plan-only`, stop here and report the file.
 
@@ -210,7 +223,8 @@ Details in `references/execution.md` and `references/integration.md`.
 4. **Engine `workflow`:** read `{RUN_DIR}/workflow-args.json` and launch
    `Workflow({ scriptPath: TEMPLATE, args: <that object> })`. Pass `args` as a JSON value, not a
    string. Using this skill is the user's request for a multi-agent Workflow at the approved size.
-   The Workflow runs in the background. While it runs, `{RUN} status` is the only thing you read.
+   The Workflow runs in the background. While it runs, `{RUN} status` is the only thing you read,
+   apart from the tracker scripts' one-line JSON when `TRACKER` is on.
    **Engine `agent`:** follow "Agent-engine fallback" in `references/execution.md`.
 5. When the Workflow returns, write its return value to `{RUN_DIR}/workflow-result.json` and run
    `{RUN} record --results {RUN_DIR}/workflow-result.json`, then `{RUN} status`. If `escapes` is
@@ -231,16 +245,28 @@ Details in `references/execution.md` and `references/integration.md`.
    merge. Everything else stays, and the report says where.
 4. If the project has a wiki, ingest the tasking plan and the report per its conventions.
 
-## Progress page (optional)
+## Progress page
 
-The companion `swarm-tracker` gives a run a live progress page: a Data artifact on claude.ai with
-the schedule against the plan, the dependency graph, gate results and, on request, pictures the
-run's own tests took. When the user asks for a progress page, a dashboard or pictures of the work
-in progress, or runs `/bespoke-agentics:swarm-tracker`, read
-`${CLAUDE_PLUGIN_ROOT}/skills/swarm-tracker/SKILL.md` and follow it beside the phases above. It
-changes no phase, runs no gate and moves no branch; it reads `{RUN} status` and the run directory
-and writes only under `{RUN_DIR}/tracker/`. Do not start it unasked: it publishes a private page
-to the user's claude.ai account.
+Every run gets a live progress page from the companion `swarm-tracker` unless `TRACKER` is off.
+The page is a private Data artifact on claude.ai with the schedule against the plan, the
+dependency graph and gate results. Starting this skill without `--no-tracker` is the user's
+request for that page.
+
+- **Load it at pre-flight** (step 6) and follow it beside the phases. Its Step 2 table names the
+  moment of each refresh: plan check, approval, `init`, the Workflow launch with its background
+  watcher, `record`, a parked workstream, resume, final gate and report. Do those refreshes as
+  part of the phase they belong to.
+- **It changes nothing in the run.** It runs no gate, moves no branch and writes only under
+  `{RUN_DIR}/tracker/`. Its numbers come from `{RUN} status` and the run directory.
+- **Pictures are on by default.** Follow the tracker's Step 3 as workstreams that write pictures
+  merge, and once more before `cleanup`. It uploads only pictures the run's own tests wrote, after
+  the session has looked at each one. With `--no-screens`, skip it. If no test in the run writes
+  pictures, say so once; do not start the app or take pictures another way.
+- **A tracker fault never stops the swarm.** If the Artifact tool, the Dashboard ("Data") type or
+  a save is not available, say so in one line, carry on with the run, and try again at the next
+  refresh moment.
+- **Turned off.** With `TRACKER` off, skip all of the above. The user can still start a page
+  later with `/bespoke-agentics:swarm-tracker`.
 
 ## Resume
 
@@ -253,6 +279,8 @@ remains. The table is in `references/state-and-resume.md`.
   from the run directory.
 - Exit 3 `run_corrupt`: tell the user what is missing. Starting over needs `--force`.
 - Never skip the approval or the final report on a resume.
+- With `TRACKER` on, follow the tracker's own Resume: reuse the link in
+  `{RUN_DIR}/tracker/tracker.json`, or create the page if the run has none yet.
 
 ## Rules
 
@@ -288,6 +316,8 @@ Deviations:    {every departure from the plan, substitutions of model or engine}
 Flaky gates:   {gate ids accepted after one rerun}
 To take it:    git merge --ff-only swarm/{SLUG}/integration
 Left on disk:  {worktrees and branches that remain}
+Progress page: {link, private until shared | off (--no-tracker) | not created: why}
+Pictures:      {n uploaded, n left out and why | off (--no-screens) | none: no test wrote pictures}
 ```
 
 State failures plainly. Do not report the two-to-four-hour goal as a result.
@@ -302,3 +332,7 @@ State failures plainly. Do not report the two-to-four-hour goal as a result.
 - The user's checkout is byte-identical to how it was at the start.
 - The report states the prediction, its label, and what was measured.
 - Nothing was pushed, no pull request was opened, and unmerged work is still on disk.
+- Unless `--no-tracker` or `--plan-only` was given, a progress page was created after the first
+  passing plan check, its final state says "Finished", and its link is in the report.
+- Unless `--no-screens` was given, every picture the run's tests wrote was considered, each
+  uploaded one was looked at first, and the report says how many were uploaded or left out.

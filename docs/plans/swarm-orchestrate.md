@@ -236,9 +236,14 @@ without the user. Cleanup removes only worktrees that are merged and clean; anyt
 ```
 '<plan-path-or-task>' [--plan-only] [--budget <n>h|<n>m] [--max-agents N]
                       [--planner <model>[:<effort>]] [--workers auto|inherit|<model>]
-                      [--engine workflow|agent] [--out <dir>]
+                      [--engine workflow|agent] [--out <dir>] [--no-tracker] [--no-screens]
                       [--resume [<slug>]] [--retry-failed] [--force]
 ```
+
+`--no-tracker` (v2.19.0) turns off the progress page that `swarm-tracker` otherwise creates for
+every run. `--no-screens` keeps the page but uploads none of the pictures the run's tests took.
+Both flags are read by the orchestrating session, not by `swarm.mjs`. Reasoning:
+`docs/plans/swarm-tracker.md`, "Decisions".
 
 ### Script CLI (`skills/swarm-orchestrate/scripts/swarm.mjs`)
 

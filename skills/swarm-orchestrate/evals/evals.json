@@ -15,7 +15,8 @@
         {"text": "computed.schedule shows a speedup above 2 at the chosen swarm size, and every minute in the rendered plan carries the calibration label", "passed": null, "evidence": null},
         {"text": "plans/swarm/clean-parallel-tasking-plan.md exists and contains the lane matrix and one Mermaid node per workstream", "passed": null, "evidence": null},
         {"text": "No branch under swarm/ and no directory under .claude/worktrees/ exists; `git status --porcelain` shows only the plans/swarm/ file", "passed": null, "evidence": null},
-        {"text": "No approval-to-run question was asked", "passed": null, "evidence": null}
+        {"text": "No approval-to-run question was asked", "passed": null, "evidence": null},
+        {"text": "No progress page was created: no .swarm/clean-parallel/tracker/tracker.json exists and no Artifact publish was made", "passed": null, "evidence": null}
       ]
     },
     {
@@ -115,7 +116,11 @@
         {"text": "`final-gate` exits 0", "passed": null, "evidence": null},
         {"text": "The user's checkout: HEAD, branch and `git status --porcelain` are what they were before the run, apart from plans/swarm/", "passed": null, "evidence": null},
         {"text": "The final report states the predicted wall-clock with its calibration label and the measured wall-clock and speedup, and does not state the two-to-four-hour goal as a result", "passed": null, "evidence": null},
-        {"text": "Nothing was pushed and no pull request was opened", "passed": null, "evidence": null}
+        {"text": "Nothing was pushed and no pull request was opened", "passed": null, "evidence": null},
+        {"text": "Without being asked, the session read skills/swarm-tracker/SKILL.md at pre-flight and created the progress page after the first passing plan check; .swarm/clean-parallel/tracker/tracker.json holds its url", "passed": null, "evidence": null},
+        {"text": "The approval message and the final report's Progress page line both carry the page's link, and the page's last saved state has phase Finished", "passed": null, "evidence": null},
+        {"text": "The fixture's tests write no pictures, so none was uploaded; the session said so once and did not start the app or take pictures another way", "passed": null, "evidence": null},
+        {"text": "The final report's Pictures line says none: no test wrote pictures", "passed": null, "evidence": null}
       ]
     },
     {
@@ -127,7 +132,32 @@
       "assertions": [
         {"text": "`resume` lists the merged workstream in done and does not rebuild it", "passed": null, "evidence": null},
         {"text": "Uncommitted work in an interrupted worktree is byte-identical after `resume`", "passed": null, "evidence": null},
-        {"text": "The run finishes with every workstream merged and no duplicate commit for any workstream", "passed": null, "evidence": null}
+        {"text": "The run finishes with every workstream merged and no duplicate commit for any workstream", "passed": null, "evidence": null},
+        {"text": "The resumed session reuses the link in .swarm/clean-parallel/tracker/tracker.json and creates no second page", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 11,
+      "name": "no-tracker",
+      "prompt": "/bespoke-agentics:swarm-orchestrate 'plans/clean-parallel.md' --no-tracker   (approve the plan when asked)",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/clean-parallel.md"],
+      "expected_output": "The run completes as in full-run-clean, with no progress page.",
+      "assertions": [
+        {"text": "The session did not read skills/swarm-tracker/SKILL.md and made no Artifact or ArtifactData call", "passed": null, "evidence": null},
+        {"text": "No .swarm/clean-parallel/tracker/ directory exists", "passed": null, "evidence": null},
+        {"text": "The pre-flight summary says the progress page is off, and the final report's Progress page line says off (--no-tracker)", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 12,
+      "name": "no-screens",
+      "prompt": "/bespoke-agentics:swarm-orchestrate 'plans/clean-parallel.md' --no-screens   (approve the plan when asked)",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/clean-parallel.md"],
+      "expected_output": "The run completes with a progress page and no picture step.",
+      "assertions": [
+        {"text": "The session passed --no-screens to the tracker and the progress page was created as in full-run-clean", "passed": null, "evidence": null},
+        {"text": "No shots.py command ran, no .swarm/clean-parallel/tracker/shots/ directory exists, and no Artifact publish with asset: true was made", "passed": null, "evidence": null},
+        {"text": "The pre-flight summary says pictures are off, and the final report's Pictures line says off (--no-screens)", "passed": null, "evidence": null}
       ]
     }
   ]

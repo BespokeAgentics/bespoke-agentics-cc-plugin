@@ -1,7 +1,7 @@
 # Plan: `swarm-tracker` skill
 
-**Status:** Built and tested (v2.18.0). The scripts were extracted from one real swarm run and
-then generalized. What was and was not verified is under [Verification](#verification).
+**Status:** Built and tested (v2.18.0). On by default in `swarm-orchestrate`, pictures included,
+since v2.19.0. The scripts were extracted from one real swarm run and then generalized. What was and was not verified is under [Verification](#verification).
 
 Version: v2.17.2 → v2.18.0 (a new skill, so a minor version).
 
@@ -31,7 +31,7 @@ claude.ai artifact access loses nothing.
 | `skills/swarm-tracker/scripts/test_tracker.py` | 15 tests over an invented run directory |
 | `skills/swarm-tracker/assets/page.html` | The page template (charts drawn with d3, colours from the theme) |
 | `skills/swarm-tracker/references/page-and-store.md` | Store documents, state document fields, page structure, how to change the page, lessons from the first run |
-| `skills/swarm-orchestrate/SKILL.md` | A short "Progress page (optional)" section that points at the companion by path |
+| `skills/swarm-orchestrate/SKILL.md` | A short "Progress page (optional)" section that points at the companion by path. In v2.19.0 it became "Progress page": loaded at pre-flight for every run, `--no-tracker` to turn it off, `--no-screens` to turn off pictures, the link and the picture count in the final report |
 | `README.md`, `CLAUDE.md` | Skill table row, "When to use" sections, tree line |
 | `.github/workflows/skill-script-tests.yml` | Path filters and a test step for the new skill |
 | `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | Version 2.18.0 and three keywords |
@@ -40,13 +40,15 @@ claude.ai artifact access loses nothing.
 
 | Topic | Choice | Why |
 |---|---|---|
-| Separate skill or a flag on `swarm-orchestrate` | Separate skill, with a pointer from the swarm skill | The swarm skill's contract is that the script owns the state machine. A tracker that publishes to an outside account is a different kind of action and should be asked for by name. |
-| Invocation | Manual only, like every skill in the plugin | Repository policy (`scripts/check-invocation-policy.py`). The swarm skill loads it by path when the user asks for a progress page. |
+| Separate skill or a flag on `swarm-orchestrate` | Separate skill, with a pointer from the swarm skill | The swarm skill's contract is that the script owns the state machine. The tracker stays a separate skill so its scripts and tests stay apart from `swarm.mjs`. |
+| Invocation | Manual only, like every skill in the plugin | Repository policy (`scripts/check-invocation-policy.py`). The swarm skill loads it by path. |
+| On by default (v2.19.0) | `swarm-orchestrate` loads the tracker at pre-flight for every run; `--no-tracker`, `--plan-only` or the user declining turns it off | Changed from "only when asked" at the owner's request: every run should have a page without remembering to ask. Starting the swarm skill is the request to publish the private page. A missing Artifact tool or Dashboard type never stops the swarm. Supersedes the v2.18.0 rule "do not start it unasked". |
 | Where the numbers come from | `swarm.mjs status` and the run directory's own files | The swarm skill's rule that gates and statuses are the script's records, never an agent's message, holds for the page too. |
 | Writes | Only under `.swarm/<slug>/tracker/` | Uploads need paths inside the working directory, and the run directory is already ignored by git in a swarm run. The tracker changes no worktree, branch or state file. |
 | One state document | Workstreams, gates, events and pictures in one store document | One write per refresh, and every open copy of the page redraws with no republish. The store's cap is 256 KB per document; `sync.py` trims the event feed and then the goals near it. |
 | Refresh trigger | Fixed moments of the swarm plus a background watcher that exits on a change of counts | No polling loop in the session. The watcher's minimum gap (90 seconds) and ceiling (25 minutes) bound the writes. |
 | Pictures | Only pictures the run's own tests wrote; the session views every one before upload | The tracker takes no pictures itself and uploads nothing unseen. Exact duplicates are dropped by hash; near-duplicates are dropped by judgment after looking. |
+| Pictures on by default (v2.19.0) | Step 3 runs unless `--no-screens` or the user declines; `swarm-orchestrate` passes `--no-screens` through | Changed from "only when asked" at the owner's request: the gallery was the most useful part of the first page. The upload sends screen content to claude.ai, so the safeguards above stay: only the run's own test output, every picture viewed first, anything with real data or secrets removed. When no test writes pictures, the session says so once and makes none another way. |
 | Script language | Python 3 standard library | The other skill-script tests in CI run under Python, and resizing uses whichever of `sips`, ImageMagick or Pillow the machine has. |
 | `swarm.mjs` lookup | The copy that ships beside this skill, then `--swarm`, `$SWARM_MJS`, then the newest installed plugin copy | Inside the plugin the sibling path is the right version by construction. |
 
@@ -88,5 +90,5 @@ Not verified:
 
 - Run the skill from the start on the next swarm run and correct `SKILL.md` where the steps and
   the tools disagree.
-- Consider a `status` line in the swarm skill's final report that names the tracker's link when
-  `tracker.json` exists.
+- ~~Consider a `status` line in the swarm skill's final report that names the tracker's link when
+  `tracker.json` exists.~~ Done in v2.19.0: the report's "Progress page" line.

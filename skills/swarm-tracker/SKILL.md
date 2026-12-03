@@ -1,6 +1,6 @@
 ---
 name: swarm-tracker
-description: "Manual only (/bespoke-agentics:swarm-tracker). Companion to swarm-orchestrate: a live progress page for a swarm run. Creates a Data artifact on claude.ai from the run directory (headline figures, the schedule against the plan, progress over time, the dependency graph, planned against measured minutes, workstream, event and gate tables), refreshes it from the run's event log at fixed moments of the swarm and when workstream counts change, and on request uploads pictures the run's own tests took into a gallery. Read only towards the run: it calls `swarm.mjs status`, reads the run directory and writes only under `.swarm/<slug>/tracker/`."
+description: "Manual only (/bespoke-agentics:swarm-tracker). Companion to swarm-orchestrate, which loads it by path for every run unless given --no-tracker: a live progress page for a swarm run. Creates a Data artifact on claude.ai from the run directory (headline figures, the schedule against the plan, progress over time, the dependency graph, planned against measured minutes, workstream, event and gate tables), refreshes it from the run's event log at fixed moments of the swarm and when workstream counts change, and by default uploads pictures the run's own tests took into a gallery (--no-screens turns that off). Read only towards the run: it calls `swarm.mjs status`, reads the run directory and writes only under `.swarm/<slug>/tracker/`."
 argument-hint: "[<slug>|<run-dir>] [--title '<name>'] [--screens <dir> ...] [--no-screens] [--groups <file>]"
 disable-model-invocation: true
 ---
@@ -11,9 +11,11 @@ This skill gives a swarm run a progress page the user can open and share. It run
 `/bespoke-agentics:swarm-orchestrate` and changes none of that skill's phases. It reads the run
 directory, saves a summary to a Data artifact, and uploads pictures that the run's own tests took.
 
-The same session that orchestrates the swarm uses this skill. Treat an invocation as a standing
-instruction for the rest of the run: create the page once, then refresh it at the moments listed
-in Step 2.
+The same session that orchestrates the swarm uses this skill. `swarm-orchestrate` reads this file
+at its pre-flight for every run, unless it was given `--no-tracker` or `--plan-only` or the user
+declined a page. Run `/bespoke-agentics:swarm-tracker` yourself only to add a page to a run that
+has none. Either way, treat it as a standing instruction for the rest of the run: create the page
+once, then refresh it at the moments listed in Step 2.
 
 ## Arguments
 
@@ -24,9 +26,10 @@ in Step 2.
 - `<slug>` or `<run-dir>`: the run to track. With neither, use the run the session is
   orchestrating, or the most recently changed folder under `.swarm/`.
 - `--title`: the page's name. Default: the plan's name followed by "swarm run".
-- `--screens <dir>`: a folder of pictures to add in Step 3. Giving it is the user's request to
-  upload pictures. Without it, do Step 3 only when the user asks for pictures in their own words.
-- `--no-screens`: never upload pictures in this run.
+- `--screens <dir>`: a folder of pictures to add in Step 3. Without it, Step 3 finds the folders
+  the run's own tests write.
+- `--no-screens`: never upload pictures in this run. The same applies when the user says in their
+  own words that they do not want pictures. Pictures are otherwise on by default.
 - `--groups <file>`: names for the "Area" grouping (see `scripts/sync.py`).
 
 ## Derived variables
@@ -131,8 +134,10 @@ run, and try again at the next moment in the table.
 
 ## Step 3: Add pictures of the work in progress
 
-Uploading sends the pictures to claude.ai. Do this step only when the user asked for pictures
-(`--screens`, or in their own words), and never with `--no-screens`.
+Pictures are on by default. Skip this step only with `--no-screens`, or when the user has said
+they do not want pictures. Uploading sends the pictures to claude.ai, so the checks in steps 2
+and 3 below are never skipped. If no test in the run writes pictures, say so once to the user and
+skip the step; do not make pictures another way.
 
 **Where pictures come from.** Use pictures the run's own tests or gates wrote, for example a
 visual test's output folder inside a workstream's worktree or the integration worktree
@@ -140,8 +145,8 @@ visual test's output folder inside a workstream's worktree or the integration wo
 start the app or run tests yourself to make pictures unless the user asks for that.
 
 **When.** Take them once the workstream that produces them has passed its checks, so the files
-are final. Take them before `cleanup` in Phase 8: cleanup removes merged worktrees and the
-pictures in them.
+are final: at the first refresh after such a workstream merges, and once more before `cleanup` in
+Phase 8. Cleanup removes merged worktrees and the pictures in them.
 
 1. Choose:
    `python3 {SCRIPTS}/shots.py select --run {RUN_DIR} --src <dir> [--one-width wide] [--drop-state <name>] [--screen-order a,b,c] [--max N]`
@@ -176,7 +181,7 @@ later `select`, `stage` and `record` adds the rest; pictures already uploaded ar
 
 ## Step 4: Close
 
-1. Do Step 3 one last time before `cleanup`, if pictures were asked for and new ones exist.
+1. Do Step 3 one last time before `cleanup`, unless pictures are off, when new ones exist.
 2. After the orchestrate skill's `report`, refresh with `--phase "Finished"` and a note that
    states the result plainly, including a red final gate or workstreams that did not merge.
 3. Put the tracker link in the swarm's final report. If the project has a wiki, name the link in
