@@ -44,6 +44,7 @@ claude --plugin-dir ./bespoke-agentics-plugin
 | **graph-harness** | Bootstrap, audit or harden a graph-based agent harness: contract-first tasks, a root map (`AGENTS.md`), tools with permission tiers enforced outside the model, an append-only event log with resume-after-kill, sensors per artifact type, capped repair loops with human escalation, a change receipt per run, a 12-question audit, and failure → Guide + Check proposals. Deterministic TypeScript scripts, zero dependencies. |
 | **edge-cases** | Enumerate the edge cases and scenarios of a feature, a plan or product brief, or recent code changes — each with a concrete trigger, the expected behavior and its source, and (for code) whether it is handled — at four levels: quick, standard, deep (adversarial verification, combined conditions, walkthroughs, test skeletons), and prove (throwaway probe tests run against the real code). |
 | **swarm-orchestrate** | Run an implementation plan as a parallel swarm of coding agents: a planner pinned to Fable at high effort cuts it into workstreams with disjoint write surfaces, frozen contracts and single-owner hotspots; a script validates the cut, simulates the schedule, sizes the swarm and renders one narrow brief per agent; after one approval each workstream is built in its own git worktree, proved by a script and an independent validator, and squash-merged into one integration branch behind a gate. |
+| **swarm-tracker** | Companion to `swarm-orchestrate`: a live progress page for a swarm run. Creates a Data artifact on claude.ai from the run directory (headline figures, the schedule against the plan, progress over time, the dependency graph, planned against measured minutes, and workstream, event and gate tables), refreshes it at fixed moments of the swarm and when workstream counts change, and on request uploads pictures the run's own tests took into a gallery. Read only towards the run. |
 
 ### Pi Assistant
 
@@ -284,6 +285,28 @@ integration branch without a recorded passing check and a recorded passing verdi
 project has run history. `--plan-only` stops at the tasking plan. It **refuses** a plan that does
 not parallelise and points to `workstream-orchestrate`. Never pushes, never opens a pull request,
 never merges into your branch, and never touches your checkout.
+
+### When to Use the Swarm-Tracker Command
+
+The Swarm-Tracker command gives a `swarm-orchestrate` run a **progress page** you can open and
+share. Run `/bespoke-agentics:swarm-tracker` in the session that orchestrates the swarm; it stays
+in force for the rest of that run and changes none of the swarm's phases. **The page** is a Data
+artifact on claude.ai, started from the Dashboard type. It shows headline figures (merged, in
+progress, needs attention, elapsed against the prediction), a status bar that filters every view,
+the schedule against the plan, progress over time, the dependency graph, planned against measured
+minutes, and tables of workstreams, recent events and gates. **One saved document** drives all of
+it: `scripts/sync.py` builds that document from `tasking-plan.json`, `events.jsonl`,
+`final-gate.log` and `swarm.mjs status`, and saving it again redraws every open copy with no
+republish. **Refreshes** happen at fixed moments (plan check, approval, launch, a parked
+workstream, resume, final gate, report) and when a background watcher (`scripts/watch.py`) sees
+the workstream counts change, no more often than every 90 seconds. **Pictures** are optional
+(`--screens <dir>`): `scripts/shots.py` chooses pictures the run's own tests wrote, drops exact
+duplicates, makes thumbnails, and stages uploads in batches; the session looks at every picture
+before uploading it, and the page shows them in one scrolling row. Gate results and statuses on
+the page come from the swarm script's records, never from an agent's message. It is **read only
+towards the run**: it creates no worktree, moves no branch and runs no gate, and it writes only
+under `.swarm/<slug>/tracker/`. The artifact is private until you share it. Needs Python 3.8+ and
+a claude.ai account with the Dashboard artifact type.
 
 ### When to Use the Agent-Loop Audit Command
 

@@ -231,6 +231,17 @@ Details in `references/execution.md` and `references/integration.md`.
    merge. Everything else stays, and the report says where.
 4. If the project has a wiki, ingest the tasking plan and the report per its conventions.
 
+## Progress page (optional)
+
+The companion `swarm-tracker` gives a run a live progress page: a Data artifact on claude.ai with
+the schedule against the plan, the dependency graph, gate results and, on request, pictures the
+run's own tests took. When the user asks for a progress page, a dashboard or pictures of the work
+in progress, or runs `/bespoke-agentics:swarm-tracker`, read
+`${CLAUDE_PLUGIN_ROOT}/skills/swarm-tracker/SKILL.md` and follow it beside the phases above. It
+changes no phase, runs no gate and moves no branch; it reads `{RUN} status` and the run directory
+and writes only under `{RUN_DIR}/tracker/`. Do not start it unasked: it publishes a private page
+to the user's claude.ai account.
+
 ## Resume
 
 `--resume` runs `{RUN} resume` (with `--retry-failed` when given). It never trusts the state file

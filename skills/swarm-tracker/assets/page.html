@@ -1,0 +1,1113 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+  .sw { --sw-small: max(14.5px, var(--cds-font-size-caption)); --sw-body: max(14.5px, var(--cds-font-size-body)); display: grid; gap: var(--cds-gap-xl); font-family: var(--font-anthropic-sans); font-size: var(--sw-body); color: var(--color-fg); min-width: 0; }
+  .sw [hidden] { display: none !important; }
+  .sw-head { display: grid; gap: var(--cds-gap-sm); }
+  .sw-title { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.15; }
+  .sw-lede { margin: 0; font-size: var(--cds-font-size-heading); line-height: 1.35; max-width: 46em; }
+  .sw-meta { margin: 0; color: var(--color-fg-muted); line-height: 1.45; max-width: 60em; }
+  .sw-meta b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .sw-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--cds-gap-md); }
+  .sw-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: var(--cds-pad-lg); display: grid; gap: var(--cds-gap-xs); align-content: start; min-width: 0; }
+  .sw-card-label { margin: 0; font-size: var(--sw-small); letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-fg-muted); }
+  .sw-card-value { margin: 0; font-family: var(--font-anthropic-serif); font-weight: 400; font-size: var(--cds-font-size-title); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .sw-card-unit { font-family: var(--font-anthropic-sans); font-size: var(--sw-body); color: var(--color-fg-muted); }
+  .sw-card-sub { margin: 0; font-size: var(--sw-small); color: var(--color-fg-muted); line-height: 1.4; }
+  .sw-card-sub b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .sw-alert .sw-card-value { color: var(--color-bad); }
+  .sw-section { display: grid; gap: var(--cds-gap-sm); min-width: 0; align-content: start; }
+  .sw-h2 { margin: 0; font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); }
+  .sw-note { margin: 0; font-size: var(--sw-small); color: var(--color-fg-muted); line-height: 1.45; max-width: 60em; }
+  .sw-error { margin: 0; color: var(--color-bad); }
+  .sw-legend { display: flex; flex-wrap: wrap; gap: var(--cds-gap-xs) var(--cds-gap-lg); margin: 0; padding: 0; list-style: none; font-size: var(--sw-small); color: var(--color-fg-muted); }
+  .sw-legend-item { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); }
+  .sw-swatch { width: 14px; height: 10px; border-radius: 2px; flex: none; }
+  .sw-swatch-plan { background: var(--cds-chart-muted); opacity: 0.4; }
+  .sw-swatch-merged { background: var(--color-ok); }
+  .sw-swatch-back { background: var(--color-warn); }
+  .sw-swatch-stop { background: var(--color-bad); }
+  .sw-lanes { position: relative; min-height: 780px; min-width: 0; }
+  .sw-lanes svg { display: block; max-width: 100%; }
+  .sw-lane-id { fill: var(--color-fg); font-size: var(--sw-small); font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .sw-lane-name { fill: var(--cds-text-secondary); font-size: var(--sw-small); font-weight: 400; }
+  .sw-lane-group { fill: var(--cds-text-secondary); font-size: var(--sw-small); letter-spacing: 0.04em; text-transform: uppercase; }
+  .sw-axis text { fill: var(--cds-text-secondary); font-size: var(--sw-small); font-family: var(--font-anthropic-sans); font-variant-numeric: tabular-nums; }
+  .sw-axis path, .sw-axis line { stroke: var(--cds-chart-axis); }
+  .sw-grid { stroke: var(--cds-chart-grid); }
+  .sw-ref { stroke: var(--cds-chart-reference); stroke-dasharray: 4 3; }
+  .sw-now { stroke: var(--color-fg); }
+  .sw-ref-label { fill: var(--cds-text-secondary); font-size: var(--sw-small); }
+  .sw-hit { fill: transparent; }
+  .sw-hit-on { fill: var(--cds-chart-grid); opacity: 0.5; }
+  .sw-tip { position: absolute; z-index: 2; max-width: min(320px, 92%); padding: var(--cds-pad-sm) var(--cds-pad-md); background: var(--cds-surface-popover); border: 1px solid var(--cds-border); border-radius: var(--cds-radius); box-shadow: var(--cds-shadow-popover); font-size: var(--sw-small); line-height: 1.4; pointer-events: none; }
+  .sw-tip-title { margin: 0; font-weight: var(--cds-font-weight-medium); color: var(--color-fg); }
+  .sw-tip-line { margin: 0; color: var(--cds-text-secondary); }
+  .sw-scroll { overflow-x: auto; min-width: 0; }
+  .sw-table { width: 100%; border-collapse: collapse; font-size: var(--sw-small); }
+  .sw-table th { text-align: left; font-weight: var(--cds-font-weight-medium); color: var(--color-fg-muted); padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); white-space: nowrap; }
+  .sw-table td { padding: var(--cds-pad-xs) var(--cds-pad-sm); border-bottom: 1px solid var(--color-border-line); vertical-align: top; line-height: 1.4; }
+  .sw-table .sw-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sw-table .sw-nowrap { white-space: nowrap; }
+  .sw-table .sw-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; min-width: 16em; }
+  .sw-table .sw-wide { min-width: 14em; }
+  .sw-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+  .sw-chips { display: flex; flex-wrap: wrap; gap: var(--cds-gap-sm); }
+  .sw-chip { display: inline-flex; align-items: center; gap: var(--cds-gap-xs); font: inherit; font-size: var(--sw-small); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+  .sw-chip b { font-weight: var(--cds-font-weight-medium); font-variant-numeric: tabular-nums; }
+  .sw-chip-on { border-color: var(--color-fg); box-shadow: inset 0 0 0 1px var(--color-fg); }
+  .sw-filter { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); font-size: var(--sw-small); }
+  .sw-btn { font: inherit; font-size: var(--sw-small); color: var(--color-fg); background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); padding: 3px 10px; cursor: pointer; }
+  .sw-shots { display: grid; gap: var(--cds-gap-md); min-width: 0; min-height: 120px; }
+  .sw-shot-main { margin: 0; display: grid; gap: var(--cds-gap-xs); min-width: 0; }
+  .sw-shot-main img { display: block; width: 100%; max-width: {{SHOT_W}}px; height: auto; aspect-ratio: {{SHOT_W}} / {{SHOT_H}}; object-fit: contain; border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); }
+  .sw-shot-cap { font-size: var(--sw-small); color: var(--color-fg-muted); line-height: 1.45; max-width: 60em; }
+  .sw-shot-cap b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .sw-shot-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: stretch; gap: var(--cds-gap-sm); min-width: 0; }
+  .sw-shot-nav { min-width: 40px; padding: 3px 8px; font-size: 20px; line-height: 1; }
+  .sw-shot-nav:disabled { opacity: 0.35; cursor: default; }
+  .sw-shot-nav:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .sw-shot-strip { display: flex; gap: var(--cds-gap-sm); min-width: 0; min-height: 170px; padding: 3px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scrollbar-width: thin; }
+  @media (prefers-reduced-motion: no-preference) { .sw-shot-strip { scroll-behavior: smooth; } }
+  .sw-shot-thumb { flex: 0 0 176px; scroll-snap-align: start; display: grid; gap: var(--cds-gap-xs); align-content: start; padding: var(--cds-pad-xs); font: inherit; font-size: var(--sw-small); line-height: 1.3; color: var(--color-fg); text-align: left; background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); cursor: pointer; min-width: 0; }
+  .sw-shot-thumb img { display: block; width: 100%; height: auto; aspect-ratio: {{SHOT_W}} / {{SHOT_H}}; object-fit: contain; border-radius: 3px; background: var(--color-bg, transparent); }
+  .sw-shot-thumb small { font-size: var(--sw-small); color: var(--color-fg-muted); }
+  .sw-shot-thumb[aria-pressed="true"] { border-color: var(--color-fg); box-shadow: inset 0 0 0 1px var(--color-fg); }
+  .sw-shot-thumb:focus-visible { outline: 2px solid var(--color-fg); outline-offset: 2px; }
+  .sw-bar { min-height: 26px; min-width: 0; }
+  .sw-bar svg, .sw-chart svg { display: block; max-width: 100%; }
+  .sw-control { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm); font-size: var(--sw-small); color: var(--color-fg-muted); }
+  .sw-chart { position: relative; min-width: 0; }
+  .sw-burn { min-height: 380px; }
+  .sw-graph { min-height: 460px; }
+  .sw-tree { min-height: 340px; }
+  .sw-acc { min-height: 300px; }
+  .sw-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--cds-gap-xl); min-width: 0; }
+  .sw-swatch-line { height: 3px; }
+  .sw-swatch-crit { background: transparent; border: 1.5px solid var(--color-fg); }
+  .sw-panel-title { fill: var(--color-fg); font-size: var(--sw-small); font-weight: var(--cds-font-weight-medium); }
+  .sw-node-label { fill: var(--color-fg); font-size: var(--sw-small); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--color-bg); stroke-width: 5px; stroke-linejoin: round; }
+  .sw-cell-label { fill: var(--color-fg); font-size: var(--sw-small); font-variant-numeric: tabular-nums; pointer-events: none; }
+  .sw-cell-sub { fill: var(--cds-text-secondary); font-size: var(--sw-small); pointer-events: none; }
+  .sw-click { cursor: pointer; }
+  .sw-details { border-top: 1px solid var(--color-border-line); padding-top: var(--cds-pad-md); font-size: var(--sw-small); color: var(--color-fg-muted); line-height: 1.5; }
+  .sw-details summary { cursor: pointer; color: var(--color-fg); }
+  .sw-defs { margin: var(--cds-gap-sm) 0 0; padding-left: 1.2em; max-width: 60em; }
+  .sw-defs b { color: var(--color-fg); font-weight: var(--cds-font-weight-medium); }
+  .sw-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--color-fg); overflow-wrap: anywhere; }
+</style>
+
+<div class="sw">
+  <header class="sw-head" id="summary">
+    <h1 class="sw-title">{{TITLE}}</h1>
+    <p class="sw-lede" data-sw-wait><b data-draw="fig" data-source="summary" data-field="merged" data-row="0">—</b> of <b data-draw="fig" data-source="summary" data-field="total" data-row="0">—</b> workstreams are merged, <b data-draw="fig" data-source="summary" data-field="in_progress" data-row="0">—</b> are in progress and <b data-draw="fig" data-source="summary" data-field="attention" data-row="0">—</b> need attention.</p>
+    <p class="sw-meta" data-sw-wait>Phase: <b data-draw="fig" data-source="state" data-field="phase" data-row="0">—</b>. <span data-draw="note" data-source="state" data-field="phase_note" data-row="0"></span></p>
+    <p class="sw-meta" data-sw-wait>Last synced from the run's event log: <span data-draw="when" data-source="state" data-field="updated_at" data-row="0">—</span>.</p>
+    <p class="sw-error" data-sw="error" hidden>The run state did not load, so the figures, chart and tables below are empty.</p>
+  </header>
+
+  <section class="sw-cards" id="figures" aria-label="Headline figures">
+    <div class="sw-card" id="card-merged">
+      <p class="sw-card-label">Merged</p>
+      <p class="sw-card-value" data-sw-wait><span data-draw="fig" data-source="summary" data-field="merged" data-row="0">—</span> <span class="sw-card-unit">of <span data-draw="fig" data-source="summary" data-field="total" data-row="0">—</span></span></p>
+      <p class="sw-card-sub">Workstreams whose commit is on the integration branch. <b data-draw="fig" data-source="summary" data-field="waiting" data-row="0">—</b> are still waiting to start.</p>
+    </div>
+    <div class="sw-card" id="card-progress">
+      <p class="sw-card-label">In progress</p>
+      <p class="sw-card-value" data-sw-wait><span data-draw="fig" data-source="summary" data-field="in_progress" data-row="0">—</span></p>
+      <p class="sw-card-sub">Building, checked, validated or sent back at merge and being reworked.</p>
+    </div>
+    <div class="sw-card" id="card-attention" data-sw="attention-card">
+      <p class="sw-card-label">Needs attention</p>
+      <p class="sw-card-value" data-sw-wait><span data-draw="fig" data-source="summary" data-field="attention" data-row="0">—</span></p>
+      <p class="sw-card-sub">Failed, parked for a question, or blocked by a workstream that did not merge.</p>
+    </div>
+    <div class="sw-card" id="card-elapsed">
+      <p class="sw-card-label">Elapsed</p>
+      <p class="sw-card-value" data-sw="started" hidden><span data-draw="elapsed">—</span> <span class="sw-card-unit">min</span></p>
+      <p class="sw-card-value" data-sw="not-started">Not started</p>
+      <p class="sw-card-sub">Predicted <b data-draw="fig" data-source="state" data-field="predicted_p50_min" data-row="0">—</b> min with <b data-draw="fig" data-source="state" data-field="agents" data-row="0">—</b> agents (<span data-draw="fig" data-source="state" data-field="estimate_label" data-row="0">—</span>), or <b data-draw="fig" data-source="state" data-field="predicted_pessimistic_min" data-row="0">—</b> min in the pessimistic case. The budget is <b data-draw="fig" data-source="state" data-field="budget_min" data-row="0">—</b> min.</p>
+    </div>
+  </section>
+
+  <section class="sw-section" id="status">
+    <h2 class="sw-h2">Status</h2>
+    <p class="sw-note">Select a status to filter the charts and the table below. Select it again, or use Clear, to show everything.</p>
+    <div class="sw-bar" id="status-bar" data-draw="status-bar" data-source="summary" data-sw-wait>—</div>
+    <div class="sw-chips" role="group" aria-label="Filter by status">
+      <button type="button" class="sw-chip" data-sw-status="waiting" data-label="Waiting" aria-pressed="false"><span class="sw-swatch sw-swatch-plan"></span>Waiting <b data-draw="fig" data-source="summary" data-field="waiting" data-row="0">—</b></button>
+      <button type="button" class="sw-chip" data-sw-status="active" data-label="In progress" aria-pressed="false"><span class="sw-swatch" data-sw="swatch-active"></span>In progress <b data-draw="fig" data-source="summary" data-field="active" data-row="0">—</b></button>
+      <button type="button" class="sw-chip" data-sw-status="back" data-label="Sent back at merge" aria-pressed="false"><span class="sw-swatch sw-swatch-back"></span>Sent back at merge <b data-draw="fig" data-source="summary" data-field="sent_back" data-row="0">—</b></button>
+      <button type="button" class="sw-chip" data-sw-status="merged" data-label="Merged" aria-pressed="false"><span class="sw-swatch sw-swatch-merged"></span>Merged <b data-draw="fig" data-source="summary" data-field="merged" data-row="0">—</b></button>
+      <button type="button" class="sw-chip" data-sw-status="stop" data-label="Needs attention" aria-pressed="false"><span class="sw-swatch sw-swatch-stop"></span>Needs attention <b data-draw="fig" data-source="summary" data-field="attention" data-row="0">—</b></button>
+    </div>
+    <p class="sw-filter" data-sw="filter-bar" hidden>Showing only: <b data-draw="filter-label">—</b> <button type="button" class="sw-btn" data-sw="clear">Clear</button></p>
+  </section>
+
+  <section class="sw-section" id="screens">
+    <h2 class="sw-h2">Screens from the build</h2>
+    <p class="sw-note">{{SCREENS_NOTE}} Select a picture in the row to enlarge it. The arrows move the row, and the left and right arrow keys move between pictures.</p>
+    <p class="sw-note" data-sw="no-screens">No pictures yet. They appear here once the run has produced pictures and the orchestrating session has uploaded them.</p>
+    <div class="sw-shots" id="screen-gallery" data-sw="has-screens" hidden>
+      <div data-draw="screen-main" data-source="screens">—</div>
+      <div class="sw-shot-row">
+        <button type="button" class="sw-btn sw-shot-nav" id="shots-back" aria-label="Move the row of pictures back" aria-controls="shot-strip" disabled>&#8249;</button>
+        <div class="sw-shot-strip" id="shot-strip" role="group" aria-label="All pictures, in screen order" data-draw="screen-strip" data-source="screens">—</div>
+        <button type="button" class="sw-btn sw-shot-nav" id="shots-forward" aria-label="Move the row of pictures forward" aria-controls="shot-strip">&#8250;</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="sw-section" id="schedule">
+    <h2 class="sw-h2">Schedule against the plan</h2>
+    <p class="sw-note">One row per workstream, grouped as chosen below. The pale bar is the planned window from the schedule simulation. The solid bar is the measured time, drawn once a workstream starts. Point at a row for its details and for how many workstreams the plan has running at that minute. Select a row to follow that workstream in every chart.</p>
+    <p class="sw-control"><label for="sw-group-by">Group rows by</label>
+      <select class="dash-select" id="sw-group-by" data-sw="group-by" aria-label="Group rows by">
+        <option value="level">Dependency level</option>
+        <option value="area">Area</option>
+        <option value="slot">Planned agent slot</option>
+      </select></p>
+    <ul class="sw-legend" aria-label="Legend">
+      <li class="sw-legend-item"><span class="sw-swatch sw-swatch-plan"></span>Planned window</li>
+      <li class="sw-legend-item"><span class="sw-swatch sw-swatch-crit"></span>On the critical path</li>
+      <li class="sw-legend-item"><span class="sw-swatch" data-sw="swatch-active"></span>Measured time, in the status colours above</li>
+    </ul>
+    <p class="sw-error" data-sw="error" hidden>The schedule chart did not load.</p>
+    <div class="sw-lanes" id="lanes" data-draw="lanes" data-source="workstreams state" data-sw-wait>—</div>
+    <p class="sw-note">Horizontal axis: minutes since the run started. Planned windows come from an estimate that has no earlier run to calibrate against.</p>
+  </section>
+
+  <section class="sw-section" id="progress">
+    <h2 class="sw-h2">Progress over time</h2>
+    <p class="sw-note">Top: workstreams merged so far against the plan. Bottom: agents busy at each minute against the plan. Point at the chart to read both at one minute.</p>
+    <ul class="sw-legend" aria-label="Legend">
+      <li class="sw-legend-item"><span class="sw-swatch sw-swatch-plan"></span>Planned</li>
+      <li class="sw-legend-item"><span class="sw-swatch sw-swatch-line" data-sw="swatch-active"></span>Measured</li>
+    </ul>
+    <p class="sw-error" data-sw="error" hidden>The progress chart did not load.</p>
+    <div class="sw-chart sw-burn" id="burn" data-draw="burn" data-source="workstreams state" data-sw-wait>—</div>
+    <p class="sw-note">Horizontal axis: minutes since the run started.</p>
+  </section>
+
+  <section class="sw-section" id="dependencies">
+    <h2 class="sw-h2">Dependencies</h2>
+    <p class="sw-note">Each dot is a workstream, and a line means the right one waits for the left one to merge. The outlined dots and the dark lines are the critical path, the chain that sets the shortest possible run. Point at a dot to trace what it waits for and what it unblocks.</p>
+    <p class="sw-error" data-sw="error" hidden>The dependency chart did not load.</p>
+    <div class="sw-chart sw-graph" id="graph" data-draw="graph" data-source="workstreams" data-sw-wait>—</div>
+  </section>
+
+  <div class="sw-two">
+    <section class="sw-section" id="work">
+      <h2 class="sw-h2">Where the planned work is</h2>
+      <p class="sw-note">Each box is a workstream, sized by its planned minutes and grouped by area. The colour is its status.</p>
+      <p class="sw-error" data-sw="error" hidden>The planned work chart did not load.</p>
+      <div class="sw-chart sw-tree" id="tree" data-draw="tree" data-source="workstreams" data-sw-wait>—</div>
+    </section>
+    <section class="sw-section" id="accuracy">
+      <h2 class="sw-h2">Planned against measured</h2>
+      <p class="sw-note" data-sw="no-measured">No workstream has finished yet. Each one appears here when it ends, so the estimates can be checked against what happened.</p>
+      <p class="sw-note" data-sw="has-measured" hidden><b data-draw="fig" data-source="accuracy" data-field="finished" data-row="0">—</b> finished workstreams took <b data-draw="fig" data-source="accuracy" data-field="measured_total_min" data-row="0">—</b> min against <b data-draw="fig" data-source="accuracy" data-field="planned_total_min" data-row="0">—</b> min planned, which is <b data-draw="fig" data-source="accuracy" data-field="measured_pct_of_planned" data-row="0">—</b>% of the plan. Dots above the line took longer than planned.</p>
+      <div class="sw-chart sw-acc" id="accuracy-chart" data-draw="accuracy" data-source="workstreams" data-sw="has-measured" hidden>—</div>
+      <p class="sw-note" data-sw="has-measured" hidden>Horizontal axis: planned minutes. Vertical axis: measured minutes.</p>
+    </section>
+  </div>
+
+  <section class="sw-section" id="workstreams">
+    <h2 class="sw-h2">Workstreams</h2>
+    <p class="sw-error" data-sw="error" hidden>The workstream table did not load.</p>
+    <div class="sw-scroll" data-sw-wait>
+      <table class="sw-table" id="workstream-table" data-source="workstreams" data-row-key="id">
+        <thead>
+          <tr>
+            <th data-field="id">Workstream</th>
+            <th data-field="title">Scope</th>
+            <th data-field="group">Area</th>
+            <th data-field="model">Builder model</th>
+            <th data-field="status_label">Status</th>
+            <th data-field="planned_min" class="sw-num">Planned min</th>
+            <th data-field="actual_min" class="sw-num">Measured min</th>
+            <th data-field="checks" class="sw-num">Checks run</th>
+            <th data-field="checks_failed" class="sw-num">Checks failed</th>
+            <th data-field="note">Latest event</th>
+          </tr>
+        </thead>
+        <tbody data-draw="ws-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sw-section" id="events">
+    <h2 class="sw-h2">Recent events</h2>
+    <p class="sw-note" data-sw="no-events">No events yet. The log fills once the run starts.</p>
+    <div class="sw-scroll" data-sw="has-events" hidden>
+      <table class="sw-table" id="event-table" data-source="events" data-row-key="n">
+        <thead>
+          <tr>
+            <th data-field="n" class="sw-num">No.</th>
+            <th data-field="at">Time</th>
+            <th data-field="ws">Workstream</th>
+            <th data-field="text">What happened</th>
+          </tr>
+        </thead>
+        <tbody data-draw="event-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sw-section" id="gates">
+    <h2 class="sw-h2">Gates</h2>
+    <p class="sw-note">Each gate is a command the swarm script runs itself. "At base" is the result on the starting commit before any work. "Final" is the result on the integration branch after the last merge.</p>
+    <p class="sw-error" data-sw="error" hidden>The gate table did not load.</p>
+    <div class="sw-scroll" data-sw-wait>
+      <table class="sw-table" id="gate-table" data-source="gates" data-row-key="id">
+        <thead>
+          <tr>
+            <th data-field="id">Gate</th>
+            <th data-field="command">Command</th>
+            <th data-field="baseline">At base</th>
+            <th data-field="baseline_s" class="sw-num">Seconds at base</th>
+            <th data-field="final">Final</th>
+            <th data-field="final_s" class="sw-num">Final seconds</th>
+          </tr>
+        </thead>
+        <tbody data-draw="gate-rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details class="sw-details" id="definitions">
+    <summary>Status definitions and where the numbers come from</summary>
+    <ul class="sw-defs">
+      <li><b>Waiting</b>: not started. A workstream starts when the workstreams it depends on have merged and an agent slot is free.</li>
+      <li><b>Building</b>: an agent is working in the workstream's own worktree.</li>
+      <li><b>Checks passed</b>: the swarm script ran the workstream's gates and they passed. A validator has not reviewed it yet.</li>
+      <li><b>Validated</b>: a second agent reviewed the work against its done-when list and approved it. It is waiting to merge.</li>
+      <li><b>Sent back at merge</b>: the merge or the gates after it failed, and the builder is reworking it.</li>
+      <li><b>Merged</b>: the workstream has one commit on the integration branch.</li>
+      <li><b>Failed</b>: the workstream used its build attempts or its check allowance without passing.</li>
+      <li><b>Parked</b>: the builder stopped with a question or a need outside its files. It waits for the owner.</li>
+      <li><b>Blocked</b>: a workstream it depends on did not merge.</li>
+      <li><b>Skipped</b>: left out of this run by the owner's choice.</li>
+    </ul>
+    <ul class="sw-defs">
+      <li>The orchestrating Claude session reads the swarm's event log and saves a summary to this page. The page shows the last saved summary, so it can trail the run by a few minutes.</li>
+      <li>Gate results are the exit codes the script recorded. An agent's own report of a passing gate is not counted.</li>
+      <li>Planned minutes are estimates from the schedule simulation. The Elapsed card gives their label, for example whether they are calibrated against earlier runs in this project.</li>
+      <li>The run builds on the branch <span class="sw-mono" data-draw="fig" data-source="state" data-field="branch" data-row="0">—</span> from commit <span class="sw-mono" data-draw="fig" data-source="state" data-field="base_commit" data-row="0">—</span>. It does not change the main branch.</li>
+    </ul>
+  </details>
+
+  <details class="sw-details" id="how-built">
+    <summary>How this page is built, for teams making their own</summary>
+    <ul class="sw-defs">
+      <li><b>One saved record.</b> The page reads one saved summary of the run. Updating that record redraws every open copy of the page, with no republish.</li>
+      <li><b>Traceable numbers.</b> Each figure, chart and table cell is tied to a named source or calculation. Open Sources beside the page to see the rows and the formula behind a number, and to download the rows as CSV.</li>
+      <li><b>Calculations in the open.</b> The status counts and the planned-against-measured totals are small calculations whose code is shown in Sources.</li>
+      <li><b>Charts drawn with d3.</b> The schedule, progress, dependency, treemap and scatter charts are drawn by scripts on the page, so a chart type is not limited to a fixed menu.</li>
+      <li><b>Linked views.</b> The status buttons and a selected workstream are page filters. Every chart and the table read the same filter, so one selection changes all of them.</li>
+      <li><b>Layout and theme.</b> Charts size themselves to the page width, including a narrow panel beside a chat, and take their colours from the reader's light or dark theme.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+  dash.calc('workstreams', {
+    title: 'Workstreams',
+    description: 'One row per workstream, taken from the list inside the saved run state.',
+    inputs: ['state'],
+    fn: (state) => {
+      const run = (Array.isArray(state) && state[0]) || {};
+      let rows = run.workstreams;
+      if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
+      return Array.isArray(rows) ? rows : [];
+    },
+  });
+
+  dash.calc('summary', {
+    title: 'Workstream counts by status',
+    description: 'Counts of workstreams that are waiting, in progress, sent back, merged or in need of attention.',
+    inputs: ['state'],
+    fn: (state) => {
+      const run = (Array.isArray(state) && state[0]) || {};
+      let rows = run.workstreams;
+      if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
+      if (!Array.isArray(rows)) rows = [];
+      const count = (names) => rows.filter((r) => names.includes(r.status)).length;
+      return [{
+        total: rows.length,
+        merged: count(['merged']),
+        active: count(['building', 'checked', 'validated']),
+        sent_back: count(['rejected']),
+        in_progress: count(['building', 'checked', 'validated', 'rejected']),
+        attention: count(['failed', 'parked', 'blocked']),
+        waiting: count(['pending']),
+        skipped: count(['skipped']),
+      }];
+    },
+  });
+
+  dash.calc('accuracy', {
+    title: 'Planned against measured time',
+    description: 'Totals for workstreams that have ended, and measured time as a percentage of planned time.',
+    inputs: ['state'],
+    fn: (state) => {
+      const run = (Array.isArray(state) && state[0]) || {};
+      let rows = run.workstreams;
+      if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
+      if (!Array.isArray(rows)) rows = [];
+      const done = rows.filter((r) => typeof r.actual_min === 'number' && typeof r.planned_min === 'number');
+      const planned = done.reduce((sum, r) => sum + r.planned_min, 0);
+      const measured = done.reduce((sum, r) => sum + r.actual_min, 0);
+      return [{
+        finished: done.length,
+        planned_total_min: Math.round(planned),
+        measured_total_min: Math.round(measured),
+        measured_pct_of_planned: planned > 0 ? Math.round((measured / planned) * 100) : null,
+      }];
+    },
+  });
+
+  dash.calc('gates', {
+    title: 'Gates',
+    description: 'One row per gate command, with its result at the base commit and on the integration branch.',
+    inputs: ['state'],
+    fn: (state) => {
+      const run = (Array.isArray(state) && state[0]) || {};
+      let rows = run.gates;
+      if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
+      return Array.isArray(rows) ? rows : [];
+    },
+  });
+
+  dash.calc('screens', {
+    title: 'Screens from the build',
+    description: 'One row per uploaded picture, taken from the list inside the saved run state.',
+    inputs: ['state'],
+    fn: (state) => {
+      const run = (Array.isArray(state) && state[0]) || {};
+      let rows = run.screenshots;
+      if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
+      return (Array.isArray(rows) ? rows : []).filter((r) => r && /^[0-9a-f]{32}$/.test(String(r.asset || '')));
+    },
+  });
+
+  dash.calc('events', {
+    title: 'Recent events',
+    description: 'The latest 30 events from the run log, newest first.',
+    inputs: ['state'],
+    fn: (state) => {
+      const run = (Array.isArray(state) && state[0]) || {};
+      let rows = run.events;
+      if (typeof rows === 'string') { try { rows = JSON.parse(rows); } catch (e) { rows = []; } }
+      return Array.isArray(rows) ? rows : [];
+    },
+  });
+
+  const swRows = (id) => {
+    const src = dash.data(id);
+    return src.status === 'ok' && Array.isArray(src.data) ? src.data : [];
+  };
+  const swRun = () => swRows('state')[0] || null;
+  const swNum = (v) => (typeof v === 'number' && isFinite(v) ? v : null);
+  const swElapsed = (run) => {
+    if (!run || !run.started_at) return null;
+    const start = Date.parse(run.started_at);
+    const end = run.ended_at ? Date.parse(run.ended_at) : Date.now();
+    if (!isFinite(start) || !isFinite(end)) return null;
+    return Math.max(0, (end - start) / 60000);
+  };
+  const swGroupOf = (status) => {
+    if (status === 'merged') return 'merged';
+    if (status === 'pending') return 'waiting';
+    if (status === 'rejected') return 'back';
+    if (status === 'failed' || status === 'parked' || status === 'blocked') return 'stop';
+    if (status === 'building' || status === 'checked' || status === 'validated') return 'active';
+    return 'other';
+  };
+  const swGroupColor = (group) => {
+    if (group === 'merged') return 'var(--color-ok)';
+    if (group === 'stop') return 'var(--color-bad)';
+    if (group === 'back') return 'var(--color-warn)';
+    if (group === 'active') return dash.colors[0];
+    return 'var(--cds-chart-muted)';
+  };
+  const swColor = (status) => swGroupColor(swGroupOf(status));
+  const swParam = (name) => {
+    const all = dash.params() || {};
+    return typeof all[name] === 'string' ? all[name] : '';
+  };
+  const swMatch = (r) => {
+    const status = swParam('status'), pick = swParam('pick');
+    return (!status || swGroupOf(r.status) === status) && (!pick || r.id === pick);
+  };
+  const swPick = (id) => dash.setParams({pick: swParam('pick') === id ? '' : id});
+  const swShow = (v) => (v === null || v === undefined || v === '' ? '' : String(v));
+  const swWhole = (v) => String(Math.round(v));
+  const swClip = (s, n) => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
+  const swTime = d3.timeFormat('%b %-d, %-I:%M %p');
+  const swWhen = (iso) => {
+    const t = iso ? new Date(iso) : null;
+    return t && isFinite(t.getTime()) ? swTime(t) : '';
+  };
+  const swCell = (text, cls) => {
+    const td = document.createElement('td');
+    if (cls) td.className = cls;
+    td.textContent = swShow(text);
+    return td;
+  };
+  const swList = (v) => {
+    if (typeof v === 'string') { try { v = JSON.parse(v); } catch (e) { v = []; } }
+    return Array.isArray(v) ? v : [];
+  };
+  const swEnd = (r, now) => (swNum(r.end_min) !== null ? r.end_min : (swNum(r.start_min) !== null && now !== null ? Math.max(now, r.start_min) : null));
+  const swReach = (run, rows, now) => {
+    const reach = [swNum(run.budget_min) || 0, now || 0];
+    rows.forEach((r) => { reach.push(swNum(r.planned_end_min) || 0, swEnd(r, now) || 0); });
+    return (d3.max(reach) || 60) * 1.03;
+  };
+  const swLines = (r, now) => {
+    const lines = [r.id + ' ' + swShow(r.title)];
+    lines.push([swShow(r.status_label), swShow(r.group), r.model ? 'builder model ' + r.model : '', r.critical ? 'on the critical path' : ''].filter(Boolean).join(', '));
+    if (swNum(r.planned_start_min) !== null && swNum(r.planned_end_min) !== null) {
+      lines.push('Planned: minute ' + swWhole(r.planned_start_min) + ' to ' + swWhole(r.planned_end_min) + (swNum(r.planned_min) !== null ? ' (' + swWhole(r.planned_min) + ' min of work)' : ''));
+    }
+    if (swNum(r.start_min) !== null && swNum(r.end_min) !== null) lines.push('Measured: minute ' + swWhole(r.start_min) + ' to ' + swWhole(r.end_min));
+    else if (swNum(r.start_min) !== null && now !== null) lines.push('Started at minute ' + swWhole(r.start_min) + ', running for ' + swWhole(Math.max(0, now - r.start_min)) + ' min');
+    else lines.push('Not started');
+    if (r.checks) lines.push(r.checks + ' checks run, ' + (r.checks_failed || 0) + ' failed');
+    if (r.note) lines.push('Latest: ' + r.note);
+    return lines;
+  };
+  const swTip = (box) => {
+    const tip = document.createElement('div');
+    tip.className = 'sw-tip';
+    tip.hidden = true;
+    box.append(tip);
+    return {
+      show(lines, px, py) {
+        tip.replaceChildren(...lines.filter(Boolean).map((text, i) => {
+          const p = document.createElement('p');
+          p.className = i ? 'sw-tip-line' : 'sw-tip-title';
+          p.textContent = text;
+          return p;
+        }));
+        tip.hidden = false;
+        const tw = tip.offsetWidth, th = tip.offsetHeight;
+        tip.style.left = Math.max(0, Math.min(box.clientWidth - tw, px + 14)) + 'px';
+        tip.style.top = (py + 18 + th > box.clientHeight ? Math.max(0, py - th - 12) : py + 18) + 'px';
+      },
+      hide() { tip.hidden = true; },
+    };
+  };
+  let swHover = false;
+
+  document.querySelectorAll('.sw [data-sw-status]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const key = button.dataset.swStatus;
+      dash.setParams({status: swParam('status') === key ? '' : key});
+    });
+  });
+  document.querySelectorAll('.sw [data-sw="clear"]').forEach((button) => {
+    button.addEventListener('click', () => dash.setParams({status: '', pick: ''}));
+  });
+  document.querySelectorAll('.sw [data-sw="group-by"]').forEach((select) => {
+    select.addEventListener('change', () => dash.setParams({group: select.value}));
+  });
+
+  dash.onData(() => {
+    const state = dash.data('state');
+    const loading = state.status === 'loading';
+    const failed = state.status === 'error' || state.status === 'missing';
+    const run = swRun();
+    const started = !!(run && run.started_at);
+    const events = swRows('events');
+    const shots = swRows('screens');
+    const summary = swRows('summary')[0];
+    const measured = swRows('workstreams').some((r) => swNum(r.actual_min) !== null && swNum(r.planned_min) !== null);
+    const status = swParam('status'), pick = swParam('pick'), group = swParam('group') || 'level';
+    document.querySelectorAll('.sw [data-sw-wait]').forEach((el) => el.classList.toggle('dash-skeleton', loading));
+    document.querySelectorAll('.sw [data-sw="error"]').forEach((el) => { el.hidden = !failed; });
+    document.querySelectorAll('.sw [data-sw="started"]').forEach((el) => { el.hidden = !started; });
+    document.querySelectorAll('.sw [data-sw="not-started"]').forEach((el) => { el.hidden = started; });
+    document.querySelectorAll('.sw [data-sw="no-events"]').forEach((el) => { el.hidden = events.length > 0; });
+    document.querySelectorAll('.sw [data-sw="has-events"]').forEach((el) => { el.hidden = events.length === 0; });
+    document.querySelectorAll('.sw [data-sw="no-screens"]').forEach((el) => { el.hidden = shots.length > 0; });
+    document.querySelectorAll('.sw [data-sw="has-screens"]').forEach((el) => { el.hidden = shots.length === 0; });
+    document.querySelectorAll('.sw [data-sw="no-measured"]').forEach((el) => { el.hidden = measured; });
+    document.querySelectorAll('.sw [data-sw="has-measured"]').forEach((el) => { el.hidden = !measured; });
+    document.querySelectorAll('.sw [data-sw="attention-card"]').forEach((el) => el.classList.toggle('sw-alert', !!(summary && summary.attention > 0)));
+    document.querySelectorAll('.sw [data-sw="swatch-active"]').forEach((el) => { el.style.background = dash.colors[0]; });
+    document.querySelectorAll('.sw [data-sw="filter-bar"]').forEach((el) => { el.hidden = !status && !pick; });
+    document.querySelectorAll('.sw [data-sw-status]').forEach((el) => {
+      const on = el.dataset.swStatus === status;
+      el.classList.toggle('sw-chip-on', on);
+      el.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('.sw [data-sw="group-by"]').forEach((el) => { if (document.activeElement !== el) el.value = group; });
+  });
+
+  dash.draw('fig', (el) => {
+    const row = swRows(el.dataset.source)[0];
+    const text = row ? swShow(row[el.dataset.field]) : '';
+    el.textContent = text === '' ? '—' : text;
+  });
+
+  dash.draw('note', (el) => {
+    const run = swRun();
+    el.textContent = run ? swShow(run.phase_note) : '';
+  });
+
+  dash.draw('when', (el) => {
+    const run = swRun();
+    const text = run ? swWhen(run.updated_at) : '';
+    el.textContent = text === '' ? '—' : text;
+  });
+
+  dash.draw('elapsed', (el) => {
+    const minutes = swElapsed(swRun());
+    el.textContent = minutes === null ? '—' : swWhole(minutes);
+  });
+
+  dash.draw('filter-label', (el) => {
+    const status = swParam('status'), pick = swParam('pick');
+    const parts = [];
+    if (/^[a-z]+$/.test(status)) {
+      const button = document.querySelector('.sw [data-sw-status="' + status + '"]');
+      parts.push(button && button.dataset.label ? button.dataset.label : status);
+    }
+    if (pick) parts.push(pick);
+    el.textContent = parts.length ? parts.join(', ') : '—';
+  });
+
+  dash.draw('ws-rows', (tbody) => {
+    const rows = swRows('workstreams').filter(swMatch).sort((a, b) => a.order - b.order);
+    tbody.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.id;
+      const status = document.createElement('td');
+      status.className = 'sw-nowrap';
+      const dot = document.createElement('span');
+      dot.className = 'sw-dot';
+      dot.style.background = swColor(r.status);
+      status.append(dot, document.createTextNode(swShow(r.status_label)));
+      tr.append(
+        swCell(r.id, 'sw-nowrap'), swCell(r.title, 'sw-wide'), swCell(r.group, 'sw-nowrap'), swCell(r.model), status,
+        swCell(r.planned_min, 'sw-num'), swCell(r.actual_min, 'sw-num'), swCell(r.checks, 'sw-num'),
+        swCell(r.checks_failed, 'sw-num'), swCell(r.note, 'sw-wide'));
+      return tr;
+    }));
+  });
+
+  let swShot = null;
+  const swShotLabel = (r) => [swShow(r.title), swShow(r.state), swShow(r.theme)].filter(Boolean).join(', ');
+  const swShotNav = () => {
+    const strip = document.getElementById('shot-strip');
+    const back = document.getElementById('shots-back');
+    const forward = document.getElementById('shots-forward');
+    if (!strip || !back || !forward) return;
+    const max = strip.scrollWidth - strip.clientWidth;
+    back.disabled = strip.scrollLeft <= 1;
+    forward.disabled = strip.scrollLeft >= max - 1;
+  };
+  (() => {
+    const strip = document.getElementById('shot-strip');
+    if (!strip) return;
+    const step = (dir) => () => strip.scrollBy({left: dir * Math.max(190, Math.round(strip.clientWidth * 0.8))});
+    const back = document.getElementById('shots-back');
+    const forward = document.getElementById('shots-forward');
+    if (back) back.addEventListener('click', step(-1));
+    if (forward) forward.addEventListener('click', step(1));
+    strip.addEventListener('scroll', swShotNav, {passive: true});
+    window.addEventListener('resize', swShotNav);
+  })();
+
+  dash.draw('screen-main', (box) => {
+    const rows = swRows('screens');
+    if (!rows.length) { box.textContent = '—'; return; }
+    const current = rows.find((r) => r.n === swShot) || rows[0];
+    const label = swShotLabel;
+    const main = document.createElement('figure');
+    main.className = 'sw-shot-main';
+    const img = document.createElement('img');
+    img.src = '/_blob/' + current.asset;
+    img.alt = 'Picture from the build: ' + label(current);
+    const cap = document.createElement('figcaption');
+    cap.className = 'sw-shot-cap';
+    const name = document.createElement('b');
+    name.textContent = label(current);
+    const taken = swWhen(current.taken_at);
+    cap.append(name, document.createTextNode(
+      (swShow(current.caption) ? '. ' + swShow(current.caption) : '') +
+      (swShow(current.ws) ? ' Taken by ' + swShow(current.ws) + (taken ? ' on ' + taken : '') + '.' : '') +
+      ' Picture ' + (rows.indexOf(current) + 1) + ' of ' + rows.length + '.'));
+    main.append(img, cap);
+    box.replaceChildren(main);
+  });
+
+  dash.draw('screen-strip', (strip) => {
+    const rows = swRows('screens');
+    if (!rows.length) { strip.textContent = '—'; return; }
+    const current = rows.find((r) => r.n === swShot) || rows[0];
+    const keep = strip.scrollLeft;
+    const small = (r) => /^[0-9a-f]{32}$/.test(String(r.thumb || '')) ? r.thumb : r.asset;
+    strip.replaceChildren(...rows.map((r) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'sw-shot-thumb';
+      button.dataset.key = String(r.n);
+      button.setAttribute('aria-pressed', r === current ? 'true' : 'false');
+      button.setAttribute('aria-label', 'Show ' + swShotLabel(r));
+      const thumb = document.createElement('img');
+      thumb.src = '/_blob/' + small(r);
+      thumb.alt = '';
+      thumb.loading = 'lazy';
+      thumb.width = 360;
+      thumb.height = Math.round(360 * {{SHOT_H}} / {{SHOT_W}});
+      const text = document.createElement('span');
+      text.textContent = swShow(r.title);
+      const detail = document.createElement('small');
+      detail.textContent = [swShow(r.state), swShow(r.theme)].filter(Boolean).join(', ');
+      button.append(thumb, text, detail);
+      button.onclick = () => {
+        swShot = r.n;
+        strip.querySelectorAll('.sw-shot-thumb').forEach((other) => {
+          other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
+        });
+        dash.draw('screen-main');
+      };
+      button.onkeydown = (event) => {
+        const to = event.key === 'ArrowRight' ? button.nextElementSibling
+          : event.key === 'ArrowLeft' ? button.previousElementSibling : null;
+        if (to) { event.preventDefault(); to.focus(); }
+      };
+      return button;
+    }));
+    strip.scrollLeft = keep;
+    requestAnimationFrame(swShotNav);
+  });
+
+  dash.draw('event-rows', (tbody) => {
+    const rows = swRows('events');
+    tbody.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = String(r.n);
+      tr.append(swCell(r.n, 'sw-num'), swCell(swWhen(r.at), 'sw-nowrap'), swCell(r.ws, 'sw-nowrap'), swCell(r.text, 'sw-wide'));
+      return tr;
+    }));
+  });
+
+  dash.draw('gate-rows', (tbody) => {
+    const rows = swRows('gates');
+    tbody.replaceChildren(...rows.map((r) => {
+      const tr = document.createElement('tr');
+      tr.dataset.key = r.id;
+      tr.append(swCell(r.id, 'sw-nowrap'), swCell(r.command, 'sw-code'), swCell(r.baseline, 'sw-nowrap'),
+        swCell(r.baseline_s, 'sw-num'), swCell(r.final, 'sw-nowrap'), swCell(r.final_s, 'sw-num'));
+      return tr;
+    }));
+  });
+
+  dash.draw('status-bar', (box) => {
+    const s = swRows('summary')[0];
+    const parts = s ? [['waiting', s.waiting], ['active', s.active], ['back', s.sent_back], ['merged', s.merged], ['stop', s.attention]].filter((d) => d[1] > 0) : [];
+    if (!parts.length) { box.replaceChildren(document.createTextNode('—')); return; }
+    const width = Math.max(240, box.clientWidth), height = 26;
+    const total = d3.sum(parts, (d) => d[1]);
+    const x = d3.scaleLinear().domain([0, total]).range([0, width]);
+    let seen = 0;
+    const segs = parts.map(([key, n]) => { const seg = {key, n, from: seen}; seen += n; return seg; });
+    const chosen = swParam('status');
+    box.replaceChildren();
+    d3.select(box).append('svg').attr('width', width).attr('height', height).attr('role', 'img')
+      .attr('aria-label', 'Share of workstreams in each status: ' + segs.map((d) => d.n + ' ' + d.key).join(', ') + '.')
+      .selectAll('rect').data(segs).join('rect').attr('class', 'sw-click')
+      .attr('x', (d) => x(d.from) + 1).attr('width', (d) => Math.max(2, x(d.n) - 2)).attr('height', height).attr('rx', 4)
+      .style('fill', (d) => swGroupColor(d.key))
+      .style('opacity', (d) => (chosen && chosen !== d.key ? 0.15 : (d.key === 'waiting' ? 0.4 : 1)))
+      .on('click', (event, d) => dash.setParams({status: swParam('status') === d.key ? '' : d.key}));
+  });
+
+  dash.draw('lanes', (box) => {
+    const run = swRun();
+    const all = swRows('workstreams');
+    swHover = false;
+    if (!run || !all.length) { box.replaceChildren(document.createTextNode('—')); return; }
+
+    const mode = ['level', 'area', 'slot'].includes(swParam('group')) ? swParam('group') : 'level';
+    const keyOf = (r) => (mode === 'area' ? swShow(r.group) : mode === 'slot' ? (swNum(r.planned_slot) === null ? 999 : r.planned_slot) : r.level);
+    const headOf = (key) => {
+      if (mode === 'area') return key;
+      if (mode === 'slot') return key === 999 ? 'No planned slot' : 'Planned agent slot ' + key;
+      return 'Level ' + (key + 1) + (key === 0 ? ': no dependencies' : ': after level ' + key);
+    };
+    const rows = all.slice().sort((a, b) => d3.ascending(keyOf(a), keyOf(b)) || ((swNum(a.planned_start_min) || 0) - (swNum(b.planned_start_min) || 0)) || (a.order - b.order));
+    const width = Math.max(280, box.clientWidth);
+    const wide = width >= 640;
+    const rowH = 28, groupH = 28, top = 40, bottom = 36, right = 22;
+    const now = swElapsed(run);
+    const running = !!run.started_at && !run.ended_at;
+    const faded = (d) => (swMatch(d.r) ? 1 : 0.2);
+
+    const lay = [], groups = [];
+    let y = top, last;
+    rows.forEach((r, i) => {
+      const key = keyOf(r);
+      if (i === 0 || key !== last) { last = key; groups.push({key, y}); y += groupH; }
+      lay.push({r, y});
+      y += rowH;
+    });
+    const height = y + bottom;
+
+    box.replaceChildren();
+    const svg = d3.select(box).append('svg')
+      .attr('width', width).attr('height', height).attr('role', 'img')
+      .attr('aria-label', 'Schedule chart: planned and measured time for each of ' + rows.length + ' workstreams, in minutes since the run started.');
+
+    const labels = svg.append('g').selectAll('text').data(lay).join('text')
+      .attr('x', 18).attr('y', (d) => d.y + rowH / 2).attr('dy', '0.35em').style('opacity', faded);
+    labels.append('tspan').attr('class', 'sw-lane-id').text((d) => d.r.id);
+    if (wide) labels.append('tspan').attr('class', 'sw-lane-name').attr('dx', 8).text((d) => swClip(swShow(d.r.title), width >= 900 ? 40 : 26));
+    let labelWidth = 0;
+    labels.each(function () { labelWidth = Math.max(labelWidth, this.getComputedTextLength()); });
+    const left = 18 + Math.ceil(labelWidth) + 14;
+
+    svg.append('g').selectAll('circle').data(lay).join('circle')
+      .attr('cx', 6).attr('cy', (d) => d.y + rowH / 2).attr('r', 4.5)
+      .style('fill', (d) => swColor(d.r.status)).style('opacity', faded);
+
+    const x = d3.scaleLinear().domain([0, swReach(run, rows, now)]).range([left, Math.max(left + 40, width - right)]);
+    const ticks = x.ticks(wide ? 8 : 4);
+
+    svg.append('g').selectAll('line').data(ticks).join('line')
+      .attr('class', 'sw-grid').attr('x1', (d) => x(d)).attr('x2', (d) => x(d)).attr('y1', top).attr('y2', height - bottom);
+
+    svg.append('g').selectAll('text').data(groups).join('text')
+      .attr('class', 'sw-lane-group').attr('x', 0).attr('y', (d) => d.y + groupH / 2).attr('dy', '0.35em')
+      .text((d) => headOf(d.key));
+
+    const hits = svg.append('g').selectAll('rect').data(lay).join('rect')
+      .attr('class', 'sw-hit sw-click').attr('x', 0).attr('width', width).attr('y', (d) => d.y).attr('height', rowH);
+
+    svg.append('g').selectAll('rect').data(lay.filter((d) => swNum(d.r.planned_start_min) !== null && swNum(d.r.planned_end_min) !== null)).join('rect')
+      .attr('x', (d) => x(d.r.planned_start_min)).attr('y', (d) => d.y + 7)
+      .attr('width', (d) => Math.max(2, x(d.r.planned_end_min) - x(d.r.planned_start_min))).attr('height', rowH - 14)
+      .attr('rx', 3).style('fill', 'var(--cds-chart-muted)').style('fill-opacity', 0.38)
+      .style('stroke', (d) => (d.r.critical ? 'var(--color-fg)' : 'none')).style('stroke-width', 1.5)
+      .style('opacity', faded).style('pointer-events', 'none');
+
+    svg.append('g').selectAll('rect').data(lay.filter((d) => swNum(d.r.start_min) !== null && swEnd(d.r, now) !== null)).join('rect')
+      .attr('x', (d) => x(d.r.start_min)).attr('y', (d) => d.y + 10)
+      .attr('width', (d) => Math.max(3, x(swEnd(d.r, now)) - x(d.r.start_min))).attr('height', rowH - 20)
+      .attr('rx', 2).style('fill', (d) => swColor(d.r.status)).style('opacity', faded).style('pointer-events', 'none');
+
+    const budget = swNum(run.budget_min);
+    if (budget !== null) {
+      svg.append('line').attr('class', 'sw-ref').attr('x1', x(budget)).attr('x2', x(budget)).attr('y1', 18).attr('y2', height - bottom);
+      svg.append('text').attr('class', 'sw-ref-label').attr('x', x(budget) - 5).attr('y', 12).attr('text-anchor', 'end').text('Budget ' + swWhole(budget) + ' min');
+    }
+    if (running && now !== null) {
+      svg.append('line').attr('class', 'sw-now').attr('x1', x(now)).attr('x2', x(now)).attr('y1', 32).attr('y2', height - bottom);
+      const nearLeft = x(now) - left < 90;
+      svg.append('text').attr('class', 'sw-ref-label').attr('x', x(now) + (nearLeft ? 5 : -5)).attr('y', 30).attr('text-anchor', nearLeft ? 'start' : 'end').text('Now ' + swWhole(now) + ' min');
+    }
+    const cross = svg.append('line').attr('class', 'sw-now').attr('y1', top).attr('y2', height - bottom).style('opacity', 0).style('pointer-events', 'none');
+
+    svg.append('g').attr('class', 'sw-axis').attr('transform', 'translate(0,' + (height - bottom) + ')')
+      .call(d3.axisBottom(x).tickValues(ticks).tickFormat((d) => String(d)).tickSizeOuter(0));
+
+    const tip = swTip(box);
+    const show = (event, d) => {
+      const [px] = d3.pointer(event, box);
+      const lines = swLines(d.r, now);
+      if (px >= left) {
+        const minute = Math.max(0, x.invert(px));
+        const planned = rows.filter((r) => swNum(r.planned_start_min) !== null && r.planned_start_min <= minute && minute < (swNum(r.planned_end_min) || 0)).length;
+        lines.push('At minute ' + swWhole(minute) + ' the plan has ' + planned + ' running');
+        cross.attr('x1', px).attr('x2', px).style('opacity', 0.35);
+      } else cross.style('opacity', 0);
+      tip.show(lines, px, d.y + rowH - 18);
+      hits.classed('sw-hit-on', (h) => h === d);
+      swHover = true;
+    };
+    const hide = () => { tip.hide(); cross.style('opacity', 0); hits.classed('sw-hit-on', false); swHover = false; };
+    hits.on('pointerenter', show).on('pointermove', show).on('pointerleave', hide).on('click', (event, d) => swPick(d.r.id));
+  });
+
+  dash.draw('burn', (box) => {
+    const run = swRun();
+    const rows = swRows('workstreams');
+    if (!run || !rows.length) { box.replaceChildren(document.createTextNode('—')); return; }
+    const width = Math.max(280, box.clientWidth);
+    const wide = width >= 640;
+    const left = 38, right = 22, top = 28, gap = 48, panel = wide ? 150 : 128, bottom = 34;
+    const height = top + panel + gap + panel + bottom;
+    const now = swElapsed(run);
+    const started = now !== null;
+    const running = !!run.started_at && !run.ended_at;
+    const maxX = swReach(run, rows, now);
+    const horizon = started ? now : 0;
+
+    const plannedEnds = rows.map((r) => swNum(r.planned_end_min)).filter((v) => v !== null).sort(d3.ascending);
+    const plannedMerged = [[0, 0]].concat(plannedEnds.map((t, i) => [t, i + 1]), [[maxX, plannedEnds.length]]);
+    const mergedEnds = rows.filter((r) => r.status === 'merged' && swNum(r.end_min) !== null).map((r) => r.end_min).sort(d3.ascending);
+    const measuredMerged = started ? [[0, 0]].concat(mergedEnds.map((t, i) => [t, i + 1]), [[Math.max(horizon, mergedEnds[mergedEnds.length - 1] || 0), mergedEnds.length]]) : [];
+    const busy = (spans, until) => {
+      const changes = [];
+      spans.forEach(([from, to]) => { changes.push([from, 1]); if (to !== null) changes.push([to, -1]); });
+      changes.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+      let n = 0;
+      const points = [[0, 0]];
+      changes.forEach(([t, step]) => { n += step; points.push([t, n]); });
+      points.push([Math.max(until, points[points.length - 1][0]), n]);
+      return points;
+    };
+    const plannedBusy = busy(rows.filter((r) => swNum(r.planned_start_min) !== null && swNum(r.planned_end_min) !== null).map((r) => [r.planned_start_min, r.planned_end_min]), maxX);
+    const measuredBusy = started ? busy(rows.filter((r) => swNum(r.start_min) !== null).map((r) => [r.start_min, swNum(r.end_min)]), horizon) : [];
+    const valueAt = (points, minute) => { let v = 0; for (const [t, n] of points) { if (t <= minute) v = n; else break; } return v; };
+
+    const x = d3.scaleLinear().domain([0, maxX]).range([left, width - right]);
+    const y1 = d3.scaleLinear().domain([0, Math.max(1, rows.length)]).range([top + panel, top]);
+    const top2 = top + panel + gap;
+    const y2 = d3.scaleLinear().domain([0, Math.max(1, swNum(run.agents) || 0, d3.max(plannedBusy, (d) => d[1]) || 0, d3.max(measuredBusy, (d) => d[1]) || 0)]).nice().range([top2 + panel, top2]);
+    const ticks = x.ticks(wide ? 8 : 4);
+
+    box.replaceChildren();
+    const svg = d3.select(box).append('svg').attr('width', width).attr('height', height).attr('role', 'img')
+      .attr('aria-label', 'Two step charts over minutes since the run started: workstreams merged, and agents busy, each as planned and as measured.');
+
+    const panels = [
+      {title: 'Workstreams merged', y: y1, planned: plannedMerged, measured: measuredMerged, y0: top},
+      {title: 'Agents busy', y: y2, planned: plannedBusy, measured: measuredBusy, y0: top2},
+    ];
+    panels.forEach((p, i) => {
+      const g = svg.append('g');
+      g.append('text').attr('class', 'sw-panel-title').attr('x', 0).attr('y', p.y0 - 12).text(p.title);
+      g.append('g').selectAll('line').data(p.y.ticks(4)).join('line').attr('class', 'sw-grid')
+        .attr('x1', left).attr('x2', width - right).attr('y1', (d) => p.y(d)).attr('y2', (d) => p.y(d));
+      g.append('g').attr('class', 'sw-axis').attr('transform', 'translate(' + left + ',0)')
+        .call(d3.axisLeft(p.y).ticks(4).tickFormat(d3.format('d')).tickSizeOuter(0));
+      g.append('g').attr('class', 'sw-axis').attr('transform', 'translate(0,' + (p.y0 + panel) + ')')
+        .call(d3.axisBottom(x).tickValues(ticks).tickFormat((d) => (i === 1 ? String(d) : '')).tickSizeOuter(0));
+      const area = d3.area().x((d) => x(d[0])).y0(p.y(0)).y1((d) => p.y(d[1])).curve(d3.curveStepAfter);
+      const line = d3.line().x((d) => x(d[0])).y((d) => p.y(d[1])).curve(d3.curveStepAfter);
+      g.append('path').attr('d', area(p.planned)).style('fill', 'var(--cds-chart-muted)').style('opacity', 0.28);
+      g.append('path').attr('d', line(p.planned)).style('fill', 'none').style('stroke', 'var(--cds-chart-muted)').style('stroke-width', 1.5);
+      if (p.measured.length) {
+        g.append('path').attr('d', line(p.measured)).style('fill', 'none').style('stroke', dash.colors[0]).style('stroke-width', 2.5);
+        const end = p.measured[p.measured.length - 1];
+        g.append('circle').attr('cx', x(end[0])).attr('cy', p.y(end[1])).attr('r', 4).style('fill', dash.colors[0]);
+        g.append('text').attr('class', 'sw-ref-label').attr('x', x(end[0]) + 8).attr('y', p.y(end[1])).attr('dy', '0.35em').style('fill', 'var(--color-fg)').text(String(end[1]));
+      }
+      const budget = swNum(run.budget_min);
+      if (budget !== null) g.append('line').attr('class', 'sw-ref').attr('x1', x(budget)).attr('x2', x(budget)).attr('y1', p.y0).attr('y2', p.y0 + panel);
+      if (budget !== null && i === 0) g.append('text').attr('class', 'sw-ref-label').attr('x', x(budget) - 5).attr('y', p.y0 - 12).attr('text-anchor', 'end').text('Budget ' + swWhole(budget) + ' min');
+      if (running) g.append('line').attr('class', 'sw-now').attr('x1', x(horizon)).attr('x2', x(horizon)).attr('y1', p.y0).attr('y2', p.y0 + panel).style('opacity', 0.5);
+    });
+
+    const cross = svg.append('line').attr('class', 'sw-now').attr('y1', top).attr('y2', top2 + panel).style('opacity', 0).style('pointer-events', 'none');
+    const tip = swTip(box);
+    svg.append('rect').attr('class', 'sw-hit').attr('x', left).attr('width', width - right - left).attr('y', top).attr('height', top2 + panel - top)
+      .on('pointerenter pointermove', (event) => {
+        const [px, py] = d3.pointer(event, box);
+        const minute = Math.max(0, Math.min(maxX, x.invert(px)));
+        const seen = started && minute <= horizon;
+        cross.attr('x1', px).attr('x2', px).style('opacity', 0.35);
+        tip.show([
+          'Minute ' + swWhole(minute),
+          'Merged: ' + valueAt(plannedMerged, minute) + ' planned' + (seen ? ', ' + valueAt(measuredMerged, minute) + ' measured' : ''),
+          'Agents busy: ' + valueAt(plannedBusy, minute) + ' planned' + (seen ? ', ' + valueAt(measuredBusy, minute) + ' measured' : ''),
+          seen ? '' : (started ? 'The run has not reached this minute.' : 'The run has not started, so only the plan is shown.'),
+        ], px, py);
+        swHover = true;
+      })
+      .on('pointerleave', () => { tip.hide(); cross.style('opacity', 0); swHover = false; });
+  });
+
+  dash.draw('graph', (box) => {
+    const rows = swRows('workstreams');
+    if (!rows.length) { box.replaceChildren(document.createTextNode('—')); return; }
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    const depsOf = (r) => swList(r.deps).filter((id) => byId.has(id));
+    const signature = (r) => depsOf(r).slice().sort().join(',');
+    const levels = d3.groups(rows, (r) => r.level).sort((a, b) => a[0] - b[0]);
+    levels.forEach(([, list]) => list.sort((a, b) => d3.ascending(signature(a), signature(b)) || a.order - b.order));
+    const count = levels.length;
+    const width = Math.max(280, box.clientWidth);
+    const wide = width >= 720;
+    const top = 40, bottom = 14, rowGap = 27;
+    const height = top + (d3.max(levels, (l) => l[1].length) || 1) * rowGap + bottom;
+    const now = swElapsed(swRun());
+
+    const nodes = [];
+    levels.forEach(([, list], li) => list.forEach((r, i) => nodes.push({r, li, i, of: list.length})));
+    const nodeOf = new Map(nodes.map((d) => [d.r.id, d]));
+    const onLeft = (d) => count > 1 && d.li === 0;
+    const named = (d) => wide && (d.li === 0 || d.li === count - 1);
+
+    box.replaceChildren();
+    const svg = d3.select(box).append('svg').attr('width', width).attr('height', height).attr('role', 'img')
+      .attr('aria-label', 'Dependency graph of ' + rows.length + ' workstreams in ' + count + ' levels, with the critical path outlined.');
+    const edgeLayer = svg.append('g');
+    const labelLayer = svg.append('g');
+    const labels = labelLayer.selectAll('text').data(nodes).join('text').attr('class', 'sw-node-label').attr('dy', '0.35em')
+      .text((d) => (named(d) ? d.r.id + '  ' + swClip(swShow(d.r.title), 28) : d.r.id));
+    let leftWidth = 0, rightWidth = 0;
+    labels.each(function (d) {
+      const w = this.getComputedTextLength();
+      if (onLeft(d)) leftWidth = Math.max(leftWidth, w);
+      else if (d.li === count - 1) rightWidth = Math.max(rightWidth, w);
+    });
+    const x0 = 12 + (leftWidth ? leftWidth + 16 : 0);
+    const x1 = Math.max(x0 + 60, width - 12 - (rightWidth + 16));
+    nodes.forEach((d) => {
+      d.x = count === 1 ? x0 : x0 + ((x1 - x0) * d.li) / (count - 1);
+      d.y = top + ((height - top - bottom) * (d.i + 0.5)) / d.of;
+    });
+    labels.attr('x', (d) => (onLeft(d) ? d.x - 14 : d.x + 14)).attr('y', (d) => d.y).attr('text-anchor', (d) => (onLeft(d) ? 'end' : 'start'));
+
+    svg.append('g').selectAll('text').data(levels).join('text').attr('class', 'sw-lane-group')
+      .attr('x', (d, i) => (i === 0 ? Math.max(0, x0 - 8) : i === count - 1 ? Math.min(width, x1 + 8) : x0 + ((x1 - x0) * i) / (count - 1)))
+      .attr('y', 14).attr('text-anchor', (d, i) => (i === 0 ? 'start' : i === count - 1 ? 'end' : 'middle'))
+      .text((d) => 'Level ' + (d[0] + 1));
+
+    const edges = [];
+    nodes.forEach((d) => depsOf(d.r).forEach((id) => edges.push({from: nodeOf.get(id), to: d})));
+    const before = new Map(nodes.map((d) => [d.r.id, new Set()])), after = new Map(nodes.map((d) => [d.r.id, new Set()]));
+    const walk = (start, next, into) => { const todo = [start]; while (todo.length) { const id = todo.pop(); next(id).forEach((other) => { if (!into.has(other)) { into.add(other); todo.push(other); } }); } };
+    const dependents = new Map(nodes.map((d) => [d.r.id, []]));
+    edges.forEach((e) => dependents.get(e.from.r.id).push(e.to.r.id));
+    nodes.forEach((d) => {
+      walk(d.r.id, (id) => depsOf(byId.get(id)), before.get(d.r.id));
+      walk(d.r.id, (id) => dependents.get(id), after.get(d.r.id));
+    });
+
+    const critical = (e) => e.from.r.critical && e.to.r.critical;
+    const paths = edgeLayer.selectAll('path').data(edges).join('path')
+      .attr('d', (e) => { const mid = (e.from.x + e.to.x) / 2; return 'M' + e.from.x + ',' + e.from.y + 'C' + mid + ',' + e.from.y + ' ' + mid + ',' + e.to.y + ' ' + e.to.x + ',' + e.to.y; })
+      .style('fill', 'none');
+    const dots = svg.append('g').selectAll('circle').data(nodes).join('circle').attr('class', 'sw-click')
+      .attr('cx', (d) => d.x).attr('cy', (d) => d.y).attr('r', 8)
+      .style('fill', (d) => swColor(d.r.status)).style('stroke', (d) => (d.r.critical ? 'var(--color-fg)' : 'var(--color-bg)'))
+      .style('stroke-width', (d) => (d.r.critical ? 2.5 : 1.5));
+    labelLayer.raise();
+
+    const paint = (focus) => {
+      const related = focus ? new Set([focus.r.id, ...before.get(focus.r.id), ...after.get(focus.r.id)]) : null;
+      const lit = (e) => !related || ((before.get(focus.r.id).has(e.from.r.id) || e.from === focus) && (before.get(focus.r.id).has(e.to.r.id) || e.to === focus)) || ((after.get(focus.r.id).has(e.from.r.id) || e.from === focus) && (after.get(focus.r.id).has(e.to.r.id) || e.to === focus));
+      paths.style('stroke', (e) => (critical(e) || (related && lit(e)) ? 'var(--color-fg)' : 'var(--cds-chart-muted)'))
+        .style('stroke-width', (e) => (critical(e) ? 2.2 : 1.2))
+        .style('opacity', (e) => (related ? (lit(e) ? 0.9 : 0.06) : (critical(e) ? 0.9 : 0.4)));
+      const shown = (d) => (related ? (related.has(d.r.id) ? 1 : 0.15) : (swMatch(d.r) ? 1 : 0.2));
+      dots.style('opacity', shown);
+      labels.style('opacity', shown);
+    };
+    paint(null);
+
+    const tip = swTip(box);
+    dots.on('pointerenter pointermove', (event, d) => {
+      const lines = swLines(d.r, now);
+      if (d.r.goal) lines.splice(2, 0, swClip(swShow(d.r.goal), 180));
+      const waits = depsOf(d.r), unblocks = dependents.get(d.r.id);
+      lines.push(waits.length ? 'Waits for: ' + waits.join(', ') : 'Waits for nothing');
+      if (unblocks.length) lines.push('Unblocks: ' + unblocks.join(', '));
+      paint(d);
+      tip.show(lines, d.x, d.y);
+      swHover = true;
+    }).on('pointerleave', () => { paint(null); tip.hide(); swHover = false; })
+      .on('click', (event, d) => swPick(d.r.id));
+  });
+
+  dash.draw('tree', (box) => {
+    const rows = swRows('workstreams').filter((r) => swNum(r.planned_min) > 0);
+    if (!rows.length) { box.replaceChildren(document.createTextNode('—')); return; }
+    const width = Math.max(280, box.clientWidth);
+    const height = width >= 520 ? 340 : 400;
+    const now = swElapsed(swRun());
+    const root = d3.hierarchy({children: d3.groups(rows, (r) => swShow(r.group)).map(([name, list]) => ({name, children: list}))})
+      .sum((d) => (swNum(d.planned_min) !== null && !d.children ? d.planned_min : 0))
+      .sort((a, b) => b.value - a.value);
+    d3.treemap().size([width, height]).paddingOuter(3).paddingTop((d) => (d.depth === 1 ? 24 : 3)).paddingInner(2).round(true)(root);
+
+    box.replaceChildren();
+    const svg = d3.select(box).append('svg').attr('width', width).attr('height', height).attr('role', 'img')
+      .attr('aria-label', 'Treemap of planned minutes for ' + rows.length + ' workstreams, grouped by area and coloured by status.');
+    const areas = svg.append('g').selectAll('g').data(root.children || []).join('g');
+    areas.append('rect').attr('x', (d) => d.x0).attr('y', (d) => d.y0).attr('width', (d) => Math.max(0, d.x1 - d.x0)).attr('height', (d) => Math.max(0, d.y1 - d.y0))
+      .attr('rx', 4).style('fill', 'none').style('stroke', 'var(--color-border-line)');
+    areas.append('text').attr('class', 'sw-cell-sub').attr('x', (d) => d.x0 + 6).attr('y', (d) => d.y0 + 16)
+      .text((d) => d.data.name + ' ' + swWhole(d.value) + ' min')
+      .each(function (d) {
+        const room = d.x1 - d.x0 - 10;
+        if (this.getComputedTextLength() > room) this.textContent = d.data.name;
+        if (this.getComputedTextLength() > room) this.textContent = '';
+      });
+
+    const leaves = svg.append('g').selectAll('g').data(root.leaves()).join('g').attr('class', 'sw-click')
+      .style('opacity', (d) => (swMatch(d.data) ? 1 : 0.2));
+    leaves.append('rect').attr('x', (d) => d.x0).attr('y', (d) => d.y0).attr('width', (d) => Math.max(0, d.x1 - d.x0)).attr('height', (d) => Math.max(0, d.y1 - d.y0))
+      .attr('rx', 3).style('fill', (d) => swColor(d.data.status)).style('fill-opacity', 0.24)
+      .style('stroke', (d) => (d.data.critical ? 'var(--color-fg)' : swColor(d.data.status))).style('stroke-width', (d) => (d.data.critical ? 2 : 1));
+    leaves.filter((d) => d.x1 - d.x0 > 56 && d.y1 - d.y0 > 24).append('text').attr('class', 'sw-cell-label')
+      .attr('x', (d) => d.x0 + 6).attr('y', (d) => d.y0 + 17).text((d) => d.data.id);
+    leaves.filter((d) => d.x1 - d.x0 > 64 && d.y1 - d.y0 > 44).append('text').attr('class', 'sw-cell-sub')
+      .attr('x', (d) => d.x0 + 6).attr('y', (d) => d.y0 + 36).text((d) => swWhole(d.data.planned_min) + ' min');
+
+    const tip = swTip(box);
+    leaves.on('pointerenter pointermove', (event, d) => {
+      const [px, py] = d3.pointer(event, box);
+      tip.show(swLines(d.data, now), px, py);
+      swHover = true;
+    }).on('pointerleave', () => { tip.hide(); swHover = false; })
+      .on('click', (event, d) => swPick(d.data.id));
+  });
+
+  dash.draw('accuracy', (box) => {
+    const done = swRows('workstreams').filter((r) => swNum(r.actual_min) !== null && swNum(r.planned_min) !== null);
+    if (!done.length) { box.replaceChildren(document.createTextNode('—')); return; }
+    const width = Math.max(280, box.clientWidth);
+    const height = Math.min(380, Math.max(280, width * 0.8));
+    const left = 46, right = 18, top = 14, bottom = 32;
+    const reach = (d3.max(done, (r) => Math.max(r.planned_min, r.actual_min)) || 10) * 1.12;
+    const x = d3.scaleLinear().domain([0, reach]).range([left, width - right]);
+    const y = d3.scaleLinear().domain([0, reach]).range([height - bottom, top]);
+    const ticks = x.ticks(5);
+    const now = swElapsed(swRun());
+
+    box.replaceChildren();
+    const svg = d3.select(box).append('svg').attr('width', width).attr('height', height).attr('role', 'img')
+      .attr('aria-label', 'Scatter of planned against measured minutes for ' + done.length + ' finished workstreams, with a line where the two are equal.');
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('class', 'sw-grid').attr('x1', left).attr('x2', width - right).attr('y1', (d) => y(d)).attr('y2', (d) => y(d));
+    svg.append('g').selectAll('line').data(ticks).join('line').attr('class', 'sw-grid').attr('x1', (d) => x(d)).attr('x2', (d) => x(d)).attr('y1', top).attr('y2', height - bottom);
+    svg.append('line').attr('class', 'sw-ref').attr('x1', x(0)).attr('y1', y(0)).attr('x2', x(reach)).attr('y2', y(reach));
+    svg.append('text').attr('class', 'sw-ref-label').attr('x', x(reach) - 4).attr('y', y(reach) + 16).attr('text-anchor', 'end').text('As planned');
+    svg.append('g').attr('class', 'sw-axis').attr('transform', 'translate(0,' + (height - bottom) + ')').call(d3.axisBottom(x).tickValues(ticks).tickFormat((d) => String(d)).tickSizeOuter(0));
+    svg.append('g').attr('class', 'sw-axis').attr('transform', 'translate(' + left + ',0)').call(d3.axisLeft(y).tickValues(ticks).tickFormat((d) => String(d)).tickSizeOuter(0));
+
+    const dots = svg.append('g').selectAll('circle').data(done).join('circle').attr('class', 'sw-click')
+      .attr('cx', (r) => x(r.planned_min)).attr('cy', (r) => y(r.actual_min)).attr('r', 6)
+      .style('fill', (r) => swColor(r.status)).style('stroke', 'var(--color-bg)').style('stroke-width', 1.5)
+      .style('opacity', (r) => (swMatch(r) ? 1 : 0.2));
+    if (done.length <= 10) {
+      svg.append('g').selectAll('text').data(done).join('text').attr('class', 'sw-node-label')
+        .attr('x', (r) => x(r.planned_min) + 9).attr('y', (r) => y(r.actual_min)).attr('dy', '0.35em')
+        .style('opacity', (r) => (swMatch(r) ? 1 : 0.2)).style('pointer-events', 'none').text((r) => r.id);
+    }
+
+    const tip = swTip(box);
+    dots.on('pointerenter pointermove', (event, r) => {
+      const change = r.planned_min > 0 ? Math.round(((r.actual_min - r.planned_min) / r.planned_min) * 100) : null;
+      const lines = swLines(r, now);
+      lines.splice(2, 0, 'Planned ' + swWhole(r.planned_min) + ' min of work, measured ' + swWhole(r.actual_min) + ' min' + (change === null ? '' : change === 0 ? ', as planned' : ', ' + Math.abs(change) + '% ' + (change > 0 ? 'over' : 'under')));
+      tip.show(lines, x(r.planned_min), y(r.actual_min));
+      swHover = true;
+    }).on('pointerleave', () => { tip.hide(); swHover = false; })
+      .on('click', (event, r) => swPick(r.id));
+  });
+
+  setInterval(() => {
+    const run = swRun();
+    if (!run || !run.started_at || run.ended_at) return;
+    dash.draw('elapsed');
+    if (!swHover) { dash.draw('lanes'); dash.draw('burn'); }
+  }, 30000);
+</script>
