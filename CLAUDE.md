@@ -185,6 +185,14 @@ Sequential plan execution: one Conventional Commit per validated workstream (`--
 
 Parallel plan execution: throughput over checkpoints (`workstream-orchestrate` is the sequential sibling with a human checkpoint per workstream); refuses and points there when the plan does not parallelise. The planner's model pin lives only in `agents/swarm-planner.md`. After changing `skills/swarm-orchestrate/scripts` or its Workflow template, run `node --test skills/swarm-orchestrate/scripts/*.test.mjs` (CI: `.github/workflows/swarm-orchestrate.yml`).
 
+### When to Use the Swarm-Tracker Command
+
+| Situation | Command |
+| --- | --- |
+| Give a `swarm-orchestrate` run a live progress page: a Data artifact on claude.ai built from the run directory, refreshed at fixed moments of the swarm and when workstream counts change, with an optional gallery of pictures the run's own tests took | `/bespoke-agentics:swarm-tracker [<slug>\|<run-dir>] [--title '<name>'] [--screens <dir> ...] [--no-screens] [--groups <file>]` |
+
+Companion to `swarm-orchestrate`, run in the same session; read only towards the run (it calls `swarm.mjs status`, reads `.swarm/<slug>/` and writes only under `.swarm/<slug>/tracker/`). The page's numbers come from the swarm script's records. After changing `skills/swarm-tracker/scripts` or `assets/page.html`, run `python3 skills/swarm-tracker/scripts/test_tracker.py` (CI: `.github/workflows/skill-script-tests.yml`).
+
 ### When to Use the Agent-Loop Audit Command
 
 | Situation                                                                                                                                                     | Command                                                                                   |
@@ -454,6 +462,7 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
     │  ├─ skill-reverse-engineer/     # Target skill → determinism audit (DS/TP/CT/VF/AM/RB/KM + host grounding) → gated refactor or hardened new version
     │  ├─ workstream-orchestrate/     # Plan → kickoff contract → sequential per-WS code→validate→commit (Workflow) + hard-gate proofs
     │  ├─ swarm-orchestrate/          # Plan → Fable-planned tasking plan (disjoint write surfaces, contracts, hotspots, sized swarm) → one approval → worktree per workstream: build → script check → validate → gated squash-merge
+    │  ├─ swarm-tracker/              # Swarm run directory → state document → Data artifact progress page (schedule, graph, gates), refreshed on change; optional gallery of the run's own test pictures
     │  ├─ microdots-port-prototype/   # Claude Design prototype → extracted source → inferred + validated MicroDots build plan
     │  ├─ microdots-port-app/         # Whole app → MicroDots framework port (composition proposal, gated waves)
     │  ├─ microdots-port-feature/     # ONE feature out of an app → standalone micro-app in a micros workspace
