@@ -193,6 +193,14 @@ Parallel plan execution: throughput over checkpoints (`workstream-orchestrate` i
 
 Companion to `swarm-orchestrate`, which loads it by path for every run unless given `--no-tracker`; run it yourself only to add a page to a run that has none. Read only towards the run (it calls `swarm.mjs status`, reads `.swarm/<slug>/` and writes only under `.swarm/<slug>/tracker/`). The page's numbers come from the swarm script's records. After changing `skills/swarm-tracker/scripts` or `assets/page.html`, run `python3 skills/swarm-tracker/scripts/test_tracker.py` (CI: `.github/workflows/skill-script-tests.yml`).
 
+### When to Use the Be-Ambitious Command
+
+| Situation | Command |
+| --- | --- |
+| Raise a task or prompt above the size it was typed at: aim at the outcome beyond it, work like the field's best expert from the raw data with an outside judge, and bring in the fields that can help — then a rewritten prompt, and the work itself when handed a task | `/bespoke-agentics:be-ambitious ['<task or prompt>']` |
+
+Vendored from `robonuggets/be-ambitious` (MIT, `skills/be-ambitious/LICENSE`), after Felix Rieseberg's article on Altitude, Depth and Range. Ambition raises the standard, not the permissions: it asks before a rung that replaces the request, spends money or cannot be undone.
+
 ### When to Use the Agent-Loop Audit Command
 
 | Situation                                                                                                                                                     | Command                                                                                   |
@@ -463,6 +471,7 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
     │  ├─ workstream-orchestrate/     # Plan → kickoff contract → sequential per-WS code→validate→commit (Workflow) + hard-gate proofs
     │  ├─ swarm-orchestrate/          # Plan → Fable-planned tasking plan (disjoint write surfaces, contracts, hotspots, sized swarm) → one approval → worktree per workstream: build → script check → validate → gated squash-merge
     │  ├─ swarm-tracker/              # Swarm run directory → state document → Data artifact progress page (schedule, graph, gates), refreshed on change; gallery of the run's own test pictures (default on)
+    │  ├─ be-ambitious/               # Task or prompt → Altitude ladder / Depth (expert method, raw data, outside judge) / Range (crew of fields) → rewritten prompt → does the highest checkable rung (vendored, MIT)
     │  ├─ microdots-port-prototype/   # Claude Design prototype → extracted source → inferred + validated MicroDots build plan
     │  ├─ microdots-port-app/         # Whole app → MicroDots framework port (composition proposal, gated waves)
     │  ├─ microdots-port-feature/     # ONE feature out of an app → standalone micro-app in a micros workspace
