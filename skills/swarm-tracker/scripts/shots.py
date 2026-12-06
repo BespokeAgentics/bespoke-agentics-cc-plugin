@@ -5,9 +5,11 @@ Three steps, each a subcommand. All files go under <RUN_DIR>/tracker/shots/, whi
 project (the Artifact tool uploads only from the working directory) and git-ignored with the run.
 
   select  --run RUN_DIR --src DIR [--src DIR ...] [--pattern REGEX] [--one-width wide]
-          [--drop-state NAME ...] [--screen-order a,b,c] [--max N]
+          [--drop-state NAME ...] [--screen-order a,b,c] [--max N] [--newest-per-name]
       Finds pictures, drops exact duplicates, and writes reduced copies for review plus
-      chosen.json. Look at the review copies before going on.
+      chosen.json. Look at the review copies before going on. With --newest-per-name, of
+      pictures that share a file name only the one written last is kept (a later --src wins a
+      tie); use it when the folders are several worktrees that drew the same screens.
 
   stage   --run RUN_DIR
       Copies the chosen pictures and their thumbnails to short names (f01.png, t01.png) and
@@ -27,6 +29,11 @@ A screen without an entry gets its file name as the title and no caption.
 The default --pattern reads names like "<screen>-<state>-<light|dark>-<wide|desktop|phone>".
 Give your own regular expression with the named groups screen, state, theme and width (any of
 them may be missing) when the project names its pictures differently.
+
+A picture found inside a swarm worktree is marked with who took it: "WS-<n>" inside a
+workstream's worktree (.claude/worktrees/swarm-<slug>-ws-<n>/), "the final gate" inside the
+integration worktree (.claude/worktrees/swarm-<slug>-_integration/). `select` and `record` print
+the counts under "taken_by", and `record` without --ws puts the mark in each picture's "ws".
 """
 import argparse
 import datetime
@@ -45,6 +52,28 @@ KINDS = (".png", ".jpg", ".jpeg", ".webp")
 DEFAULT_PATTERN = (r"^(?P<screen>.+?)-(?P<state>[A-Za-z0-9_]+)-(?P<theme>light|dark)"
                    r"-(?P<width>wide|desktop|phone|tablet)$")
 BATCH = 25
+# A swarm worktree's folder name, as swarm.mjs makes it (lib/git.mjs, `names`).
+WORKTREE = re.compile(r"^swarm-.+-(ws-\d+|_integration)$", re.IGNORECASE)
+
+
+def taken_by(path):
+    """'WS-<n>' or 'the final gate' when the picture is inside a swarm worktree; '' otherwise."""
+    parts = os.path.abspath(path).split(os.sep)
+    for k in range(2, len(parts)):
+        if parts[k - 2] == ".claude" and parts[k - 1] == "worktrees":
+            m = WORKTREE.match(parts[k])
+            if m:
+                tree = m.group(1).lower()
+                return "the final gate" if tree == "_integration" else tree.upper()
+    return ""
+
+
+def count_by(rows, key):
+    counts = {}
+    for r in rows:
+        name = r.get(key) or "other"
+        counts[name] = counts.get(name, 0) + 1
+    return counts
 
 
 def sha1(path):
@@ -123,11 +152,22 @@ def cmd_select(a, run, project, p):
             "file": os.path.basename(path), "src": path,
             "screen": g.get("screen") or stem, "state": g.get("state") or "",
             "theme": g.get("theme") or "", "width": g.get("width") or "",
-            "named": bool(m),
+            "named": bool(m), "taken_by": taken_by(path),
         })
+    chosen, seen, dropped = [], set(), {"duplicate": 0, "other_width": 0, "state": 0}
+    if a.newest_per_name:
+        # Several worktrees draw the same screens: keep the picture written last under each name.
+        # Items are in --src order, so on equal times the later folder wins.
+        newest = {}
+        for k, i in enumerate(items):
+            rank = (os.path.getmtime(i["src"]), k)
+            if i["file"] not in newest or rank > newest[i["file"]][0]:
+                newest[i["file"]] = (rank, i)
+        kept = [i for _, i in sorted(newest.values(), key=lambda v: v[0][1])]
+        dropped["older_same_name"] = len(items) - len(kept)
+        items = kept
     have = {(i["screen"], i["state"], i["theme"], i["width"]) for i in items}
     drop_states = set(a.drop_state or [])
-    chosen, seen, dropped = [], set(), {"duplicate": 0, "other_width": 0, "state": 0}
     # Of two byte-identical pictures, keep the one whose name follows the pattern.
     for i in sorted(items, key=lambda i: not i["named"]):
         if i["state"] in drop_states:
@@ -179,6 +219,7 @@ def cmd_select(a, run, project, p):
     out = {"kind": "ok", "found": len(found), "chosen": len(chosen), "dropped": dropped,
            "unnamed": len([i for i in chosen if not i["named"]]),
            "pixel_sizes": sizes, "full_bytes": sum(i["bytes"] for i in chosen),
+           "taken_by": count_by(chosen, "taken_by"),
            "resize_tool": tool, "review_dir": p["review"], "chosen_file": p["chosen"]}
     if not tool:
         out["warning"] = ("no resize tool (sips, ImageMagick or Pillow); the full pictures "
@@ -259,7 +300,7 @@ def cmd_record(a, run, project, p):
             "state": i["state"].replace("_", " "),
             "theme": ("%s theme" % i["theme"]) if i["theme"] else "",
             "caption": c.get("caption", ""),
-            "ws": a.ws or "",
+            "ws": a.ws or i.get("taken_by", ""),
             "taken_at": i["taken_at"],
         }
         if got.get("thumb"):
@@ -269,6 +310,7 @@ def cmd_record(a, run, project, p):
     if not missing:
         shutil.rmtree(p["upload"], ignore_errors=True)
     print(json.dumps({"kind": "ok" if not missing else "incomplete", "rows": len(rows),
+                      "taken_by": count_by(rows, "ws"),
                       "missing_ids": missing, "list": p["list"],
                       "bytes": os.path.getsize(p["list"]),
                       "next": "run sync.py, then save state.json to the artifact"}, indent=1))
@@ -290,6 +332,7 @@ def main():
             s.add_argument("--drop-state", action="append")
             s.add_argument("--max", type=int)
             s.add_argument("--screen-order")
+            s.add_argument("--newest-per-name", action="store_true")
         if name == "record":
             s.add_argument("--ids", required=True)
             s.add_argument("--captions")

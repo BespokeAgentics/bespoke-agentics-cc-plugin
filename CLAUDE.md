@@ -191,7 +191,7 @@ Parallel plan execution: throughput over checkpoints (`workstream-orchestrate` i
 | --- | --- |
 | Give a `swarm-orchestrate` run a live progress page: a Data artifact on claude.ai built from the run directory, refreshed at fixed moments of the swarm and when workstream counts change, with a gallery of pictures the run's own tests took (on by default; `--no-screens` turns it off) | `/bespoke-agentics:swarm-tracker [<slug>\|<run-dir>] [--title '<name>'] [--screens <dir> ...] [--no-screens] [--groups <file>]` |
 
-Companion to `swarm-orchestrate`, which loads it by path for every run unless given `--no-tracker`; run it yourself only to add a page to a run that has none. Read only towards the run (it calls `swarm.mjs status`, reads `.swarm/<slug>/` and writes only under `.swarm/<slug>/tracker/`). The page's numbers come from the swarm script's records. After changing `skills/swarm-tracker/scripts` or `assets/page.html`, run `python3 skills/swarm-tracker/scripts/test_tracker.py` (CI: `.github/workflows/skill-script-tests.yml`).
+Companion to `swarm-orchestrate`, which loads it by path for every run unless given `--no-tracker`; run it yourself only to add a page to a run that has none. When no test takes pictures and the user asks for them, its Step 0 has the planner add picture tests and a pictures gate, so the swarm builds the capture (`references/screenshot-capture.md`). Otherwise read only towards the run (it calls `swarm.mjs status`, reads `.swarm/<slug>/` and writes only under `.swarm/<slug>/tracker/`). The page's numbers come from the swarm script's records. After changing `skills/swarm-tracker/scripts` or `assets/page.html`, run `python3 skills/swarm-tracker/scripts/test_tracker.py` (CI: `.github/workflows/skill-script-tests.yml`).
 
 ### When to Use the Be-Ambitious Command
 
@@ -470,7 +470,7 @@ steps are written as `Skill:` / `Inputs:` blocks so the guard can read them. Rea
     │  ├─ skill-reverse-engineer/     # Target skill → determinism audit (DS/TP/CT/VF/AM/RB/KM + host grounding) → gated refactor or hardened new version
     │  ├─ workstream-orchestrate/     # Plan → kickoff contract → sequential per-WS code→validate→commit (Workflow) + hard-gate proofs
     │  ├─ swarm-orchestrate/          # Plan → Fable-planned tasking plan (disjoint write surfaces, contracts, hotspots, sized swarm) → one approval → worktree per workstream: build → script check → validate → gated squash-merge
-    │  ├─ swarm-tracker/              # Swarm run directory → state document → Data artifact progress page (schedule, graph, gates), refreshed on change; gallery of the run's own test pictures (default on)
+    │  ├─ swarm-tracker/              # Swarm run directory → state document → Data artifact progress page (schedule, graph, gates), refreshed on change; gallery of the run's own test pictures (default on; picture tests built by the swarm when none exist and the user asks)
     │  ├─ be-ambitious/               # Task or prompt → Altitude ladder / Depth (expert method, raw data, outside judge) / Range (crew of fields) → rewritten prompt → does the highest checkable rung (vendored, MIT)
     │  ├─ microdots-port-prototype/   # Claude Design prototype → extracted source → inferred + validated MicroDots build plan
     │  ├─ microdots-port-app/         # Whole app → MicroDots framework port (composition proposal, gated waves)

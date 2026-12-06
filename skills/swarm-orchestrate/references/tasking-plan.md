@@ -117,7 +117,9 @@ passes. In outline:
   `per_worktree` when every workstream must pass it (typecheck, lint, a fast whole suite). Put it in
   one workstream's `gates` when only that workstream needs it (its own slow test file).
   `post_merge_fast` runs once per merge batch and should stay under about three minutes;
-  `final_full` runs once at the end with no time cap. Every gate id resolves in `gates.catalog`.
+  `final_full` runs once at the end, with 3600 seconds per gate unless `final-gate --timeout-seconds`
+  says otherwise (every other gate stops at `run.limits.gate_timeout_seconds`). Every gate id
+  resolves in `gates.catalog`.
   Every workstream has at least one `done_when` item that names a gate.
 - **Done conditions.** Each `check` names something a command can observe: a backticked command, a
   path, a number, a status code or a quoted string. `E-DONE-VAGUE` rejects a check that has no such

@@ -56,7 +56,14 @@ Gate commands discovered and timed (use these ids and commands in gates.catalog)
 {GATES_TABLE}
 
 Time budget: {BUDGET_MINUTES} minutes. Agent cap: {MAX_AGENTS}.
+
+Decisions the user made:
+{USER_DECISIONS}
 ```
+
+Leave out the last block when the user made no decision before the first planner call. The one
+that usually fills it is the tracker's picture decision
+(`{PLUGIN_ROOT}/skills/swarm-tracker/references/screenshot-capture.md`), pasted as that file gives it.
 
 ## Planner: revise
 

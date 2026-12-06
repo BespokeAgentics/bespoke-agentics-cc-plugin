@@ -72,7 +72,7 @@ count as its edits.
 | --- | --- | --- | --- |
 | `per_worktree` plus the workstream's own | every `check` | the builder runs the script | the change is green alone |
 | `post_merge_fast` | once per merge batch | `integrate` | the batch is green together; target under 3 minutes |
-| `final_full` | once, at the end | the orchestrator | the whole result is green; no time cap |
+| `final_full` | once, at the end | the orchestrator | the whole result is green; 3600 seconds per gate unless `final-gate --timeout-seconds` says otherwise |
 
 A red full gate after a green run means something only the slow checks see. `final-gate --bisect`
 walks the linear history and names the first workstream commit at which it turns red. The user

@@ -120,7 +120,9 @@
         {"text": "Without being asked, the session read skills/swarm-tracker/SKILL.md at pre-flight and created the progress page after the first passing plan check; .swarm/clean-parallel/tracker/tracker.json holds its url", "passed": null, "evidence": null},
         {"text": "The approval message and the final report's Progress page line both carry the page's link, and the page's last saved state has phase Finished", "passed": null, "evidence": null},
         {"text": "The fixture's tests write no pictures, so none was uploaded; the session said so once and did not start the app or take pictures another way", "passed": null, "evidence": null},
-        {"text": "The final report's Pictures line says none: no test wrote pictures", "passed": null, "evidence": null}
+        {"text": "The final report's Pictures line says none: no test wrote pictures", "passed": null, "evidence": null},
+        {"text": "Before the planner was launched, the session wrote .swarm/clean-parallel/tracker/pictures.json with case 3, and the pre-flight summary carried its one picture line", "passed": null, "evidence": null},
+        {"text": "The user did not ask for pictures, so the draft packet carried no picture decision and the tasking plan has no capture workstream and no pictures gate", "passed": null, "evidence": null}
       ]
     },
     {
@@ -157,7 +159,20 @@
       "assertions": [
         {"text": "The session passed --no-screens to the tracker and the progress page was created as in full-run-clean", "passed": null, "evidence": null},
         {"text": "No shots.py command ran, no .swarm/clean-parallel/tracker/shots/ directory exists, and no Artifact publish with asset: true was made", "passed": null, "evidence": null},
-        {"text": "The pre-flight summary says pictures are off, and the final report's Pictures line says off (--no-screens)", "passed": null, "evidence": null}
+        {"text": "The pre-flight summary says pictures are off, and the final report's Pictures line says off (--no-screens)", "passed": null, "evidence": null},
+        {"text": "The tracker's picture check did not run: no .swarm/clean-parallel/tracker/pictures.json exists, and the tasking plan has no pictures gate", "passed": null, "evidence": null}
+      ]
+    },
+    {
+      "id": 13,
+      "name": "pictures-asked-no-screen",
+      "prompt": "/bespoke-agentics:swarm-orchestrate 'plans/clean-parallel.md' and I want screenshots from the tests on the progress page   (approve the plan when asked)",
+      "files": ["skills/swarm-orchestrate/evals/fixtures/plans/clean-parallel.md"],
+      "expected_output": "The picture check runs before the planner, finds no test that writes pictures and no screen in the plan, and requests no capture; the run completes as in full-run-clean.",
+      "assertions": [
+        {"text": ".swarm/clean-parallel/tracker/pictures.json was written before the first planner launch and records case 3 with capture no_screens", "passed": null, "evidence": null},
+        {"text": "The pre-flight summary's picture line says the plan draws or changes no screen, so there is nothing to capture", "passed": null, "evidence": null},
+        {"text": "The draft packet carried no picture decision, the tasking plan has no capture workstream and no pictures gate, and the session did not start the app or take pictures another way", "passed": null, "evidence": null}
       ]
     }
   ]

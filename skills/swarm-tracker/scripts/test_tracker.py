@@ -326,6 +326,62 @@ class ShotTests(Fixture):
         code, out = self.shots("stage")
         self.assertEqual((out["to_upload"], out["already_uploaded"]), (1, 8))
 
+    def test_worktree_pictures_keep_the_newest_per_name_and_say_who_took_them(self):
+        def folder(tree):
+            d = self.project / ".claude" / "worktrees" / tree / ".data" / "screens" / "plan-1"
+            d.mkdir(parents=True)
+            return d
+        ws1, ws3 = folder("swarm-fixture-ws-1"), folder("swarm-fixture-ws-3")
+        final = folder("swarm-fixture-_integration")
+        # WS-1 drew the list. WS-3 started after WS-1 merged, so its pictures gate drew the list
+        # again beside its own detail screen. The final gate drew both from the integrated code.
+        written = [(ws1 / "orders-loaded-light-wide.png", 10, 100),
+                   (ws3 / "orders-loaded-light-wide.png", 20, 200),
+                   (ws3 / "order-detail-loaded-light-wide.png", 30, 200),
+                   (final / "orders-loaded-light-wide.png", 40, 300),
+                   (final / "order-detail-loaded-light-wide.png", 50, 300)]
+        for path, shade, minute in written:
+            png(path, 64, 40, shade)
+            os.utime(path, (T0 / 1000 + minute * 60,) * 2)
+        sources = ["--src", ws1, "--src", ws3, "--src", final]
+
+        # Without the option every distinct picture stays: the list three times, the detail twice.
+        code, out = self.shots("select", *sources)
+        self.assertEqual((code, out["chosen"]), (0, 5))
+        self.assertNotIn("older_same_name", out["dropped"])
+
+        # With it, the final gate's pictures replace the workstreams' ones of the same name.
+        code, out = self.shots("select", *sources, "--newest-per-name")
+        self.assertEqual((code, out["chosen"], out["dropped"]["older_same_name"]), (0, 2, 3))
+        self.assertEqual(out["taken_by"], {"the final gate": 2})
+
+        # Before the final gate, the newest worktree wins; on equal times, the later --src does.
+        code, out = self.shots("select", "--src", ws1, "--src", ws3, "--newest-per-name")
+        self.assertEqual((out["chosen"], out["taken_by"]), (2, {"WS-3": 2}))
+        os.utime(ws1 / "orders-loaded-light-wide.png", (T0 / 1000 + 200 * 60,) * 2)
+        code, out = self.shots("select", "--src", ws3, "--src", ws1, "--newest-per-name")
+        chosen = json.loads((self.work / "shots" / "chosen.json").read_text())
+        self.assertEqual({c["file"]: c["taken_by"] for c in chosen},
+                         {"orders-loaded-light-wide.png": "WS-1",
+                          "order-detail-loaded-light-wide.png": "WS-3"})
+
+        # Recorded without --ws, each picture names the workstream whose worktree it came from.
+        self.shots("stage")
+        mapping = json.loads((self.work / "shots" / "upload-map.json").read_text())
+        id_file = self.tmp / "ids.txt"
+        id_file.write_text("".join("%s %032x\n" % (key, n)
+                                   for n, key in enumerate(sorted(mapping), 1)))
+        code, out = self.shots("record", "--ids", id_file)
+        self.assertEqual((code, out["taken_by"]), (0, {"WS-1": 1, "WS-3": 1}))
+        rows = json.loads((self.work / "screenshots.json").read_text())
+        self.assertEqual({r["file"]: r["ws"] for r in rows},
+                         {"orders-loaded-light-wide.png": "WS-1",
+                          "order-detail-loaded-light-wide.png": "WS-3"})
+
+    def test_pictures_outside_a_swarm_worktree_are_not_marked(self):
+        code, out = self.shots("select", "--src", self.src, "--max", "1")
+        self.assertEqual((code, out["taken_by"]), (0, {"other": 1}))
+
     def test_record_reports_ids_that_are_missing(self):
         self.shots("select", "--src", self.src, "--max", "2")
         self.shots("stage")

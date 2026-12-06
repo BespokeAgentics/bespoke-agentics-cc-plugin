@@ -1,6 +1,6 @@
 ---
 name: swarm-tracker
-description: "Manual only (/bespoke-agentics:swarm-tracker). Companion to swarm-orchestrate, which loads it by path for every run unless given --no-tracker: a live progress page for a swarm run. Creates a Data artifact on claude.ai from the run directory (headline figures, the schedule against the plan, progress over time, the dependency graph, planned against measured minutes, workstream, event and gate tables), refreshes it from the run's event log at fixed moments of the swarm and when workstream counts change, and by default uploads pictures the run's own tests took into a gallery (--no-screens turns that off). Read only towards the run: it calls `swarm.mjs status`, reads the run directory and writes only under `.swarm/<slug>/tracker/`."
+description: "Manual only (/bespoke-agentics:swarm-tracker). Companion to swarm-orchestrate, which loads it by path for every run unless given --no-tracker: a live progress page for a swarm run. Creates a Data artifact on claude.ai from the run directory (headline figures, the schedule against the plan, progress over time, the dependency graph, planned against measured minutes, workstream, event and gate tables), refreshes it from the run's event log at fixed moments of the swarm and when workstream counts change, and by default uploads pictures the run's own tests took into a gallery (--no-screens turns that off). When no test takes pictures and the user asks for them, it has the planner add a capture helper, picture tests and a pictures gate, so the swarm builds the capture as part of the run. Otherwise read only towards the run: it calls `swarm.mjs status`, reads the run directory and writes only under `.swarm/<slug>/tracker/`."
 argument-hint: "[<slug>|<run-dir>] [--title '<name>'] [--screens <dir> ...] [--no-screens] [--groups <file>]"
 disable-model-invocation: true
 ---
@@ -14,8 +14,9 @@ directory, saves a summary to a Data artifact, and uploads pictures that the run
 The same session that orchestrates the swarm uses this skill. `swarm-orchestrate` reads this file
 at its pre-flight for every run, unless it was given `--no-tracker` or `--plan-only` or the user
 declined a page. Run `/bespoke-agentics:swarm-tracker` yourself only to add a page to a run that
-has none. Either way, treat it as a standing instruction for the rest of the run: create the page
-once, then refresh it at the moments listed in Step 2.
+has none. Either way, treat it as a standing instruction for the rest of the run: check whether
+the run can take pictures before the planner starts (Step 0), create the page once, then refresh
+it at the moments listed in Step 2.
 
 ## Arguments
 
@@ -63,6 +64,29 @@ or the page into the conversation unless a step says so.
 
 All of it is drawn from one saved document, `data/swarm/run/state`. Saving that document again
 redraws every open copy of the page. The page itself is saved once and changed rarely.
+
+## Step 0: Check whether the run can take pictures
+
+Skip this step with `--no-screens`, when the user has said they do not want pictures, or when the
+run is already approved. Otherwise do it at the swarm's pre-flight, right after loading this
+skill, and finish it before Phase 2 launches the planner. The detail, the decision text and a
+worked example are in `references/screenshot-capture.md`.
+
+1. Search the test files and the gate commands for picture output, and sort what you find:
+   (1) tests or gates that write pictures; (2) browser walk scripts that need the running app, a
+   database, a port or a signed-in session, which builders cannot run in parallel worktrees;
+   (3) nothing.
+2. Record the result in `{WORK}/pictures.json`, and give the user one line about it in the
+   pre-flight summary.
+3. Case 1: nothing changes. Step 3 collects from the folder those tests write.
+4. Case 2 or 3, when the plan draws or changes a screen and the user asked for pictures: the swarm
+   builds the capture as part of the run. Gather the facts the reference lists, fill its decision,
+   and pass it to the planner as a decision the user made: in the draft packet when you know it
+   before the first planner call, otherwise in the revise packet. Never build the capture yourself
+   and never start the app to take pictures.
+5. Case 2 or 3 otherwise: no capture is requested, and Step 3 is skipped. When the plan draws a
+   screen and the user has not asked, the pre-flight line offers picture tests; a yes before the
+   approval leads to item 4.
 
 ## Step 1: Create the tracker
 
@@ -136,13 +160,18 @@ run, and try again at the next moment in the table.
 
 Pictures are on by default. Skip this step only with `--no-screens`, or when the user has said
 they do not want pictures. Uploading sends the pictures to claude.ai, so the checks in steps 2
-and 3 below are never skipped. If no test in the run writes pictures, say so once to the user and
-skip the step; do not make pictures another way.
+and 3 below are never skipped. If no test in the run writes pictures and Step 0 did not ask the
+swarm to build picture tests, say so once to the user and skip the step; do not make pictures
+another way.
 
 **Where pictures come from.** Use pictures the run's own tests or gates wrote, for example a
 visual test's output folder inside a workstream's worktree or the integration worktree
 (`git worktree list` shows them; the project's `AGENTS.md` or the plan names the folder). Do not
-start the app or run tests yourself to make pictures unless the user asks for that.
+start the app or run tests yourself to make pictures unless the user asks for that. When Step 0
+asked the swarm to build picture tests, the pictures are in the picture folder of each merged
+workstream's worktree, and after the final gate in the integration worktree's;
+"Collecting the pictures" in `references/screenshot-capture.md` says which folders to name and
+which `select` options to add.
 
 **When.** Take them once the workstream that produces them has passed its checks, so the files
 are final: at the first refresh after such a workstream merges, and once more before `cleanup` in
@@ -191,13 +220,15 @@ later `select`, `stage` and `record` adds the rest; pictures already uploaded ar
 
 On `--resume` of the swarm, read `{WORK}/tracker.json` for the link. `ArtifactData get` the state
 document to learn its current version, refresh once, and continue from the table in Step 2. If
-`tracker.json` is missing, ask the user for the link or create a new page with Step 1.
+`tracker.json` is missing, ask the user for the link or create a new page with Step 1. Read
+`{WORK}/pictures.json` for Step 0's result instead of searching again.
 
 ## Rules
 
 - **Read only towards the run.** The scripts call `swarm.mjs status` and read files in
   `RUN_DIR`. They write only under `{WORK}`. Nothing here creates worktrees, moves a branch or
-  runs a gate.
+  runs a gate. The one way this skill shapes the run is Step 0's decision, which the planner
+  turns into workstreams and a gate like any other part of the plan.
 - **Numbers come from the script's records.** Statuses, check counts and gate results on the
   page are what `sync.py` read from the event log, the status command and `final-gate.log`.
   Never type a result into the state document by hand. `--note` is for one sentence of context.
@@ -214,10 +245,13 @@ document to learn its current version, refresh once, and continue from the table
 
 ## What to tell the user
 
-When the page is created: the link, that it is private until shared, and that it trails the run
-by a few minutes. When pictures are added: how many, which were left out and why, and anything
-the pictures do not cover (for example a width that was never captured). At the end: the link in
-the swarm's final report.
+At pre-flight: one line on Step 0's result, as `references/screenshot-capture.md` words it. When
+the page is created: the link, that it is private until shared, and that it trails the run by a
+few minutes. When pictures are added: how many, which were left out and why, and anything the
+pictures do not cover (for example a width that was never captured). At the end: the link in the
+swarm's final report, and when the swarm built the capture, how many pictures came from
+workstream worktrees and how many from the final gate (`shots.py record` prints both under
+`taken_by`).
 
 ## Files
 
@@ -228,3 +262,6 @@ the swarm's final report.
 - `assets/page.html`: the page template (`{{TITLE}}`, `{{SCREENS_NOTE}}`, `{{SHOT_W}}`, `{{SHOT_H}}`).
 - `references/page-and-store.md`: the store documents, the state document's fields, how to change
   the page, and what the first run taught.
+- `references/screenshot-capture.md`: Step 0's check, the decision that has the swarm build picture
+  tests when none exist, the facts the planner needs, where those pictures are collected from, and
+  a worked example.

@@ -44,7 +44,7 @@ claude --plugin-dir ./bespoke-agentics-plugin
 | **graph-harness** | Bootstrap, audit or harden a graph-based agent harness: contract-first tasks, a root map (`AGENTS.md`), tools with permission tiers enforced outside the model, an append-only event log with resume-after-kill, sensors per artifact type, capped repair loops with human escalation, a change receipt per run, a 12-question audit, and failure → Guide + Check proposals. Deterministic TypeScript scripts, zero dependencies. |
 | **edge-cases** | Enumerate the edge cases and scenarios of a feature, a plan or product brief, or recent code changes — each with a concrete trigger, the expected behavior and its source, and (for code) whether it is handled — at four levels: quick, standard, deep (adversarial verification, combined conditions, walkthroughs, test skeletons), and prove (throwaway probe tests run against the real code). |
 | **swarm-orchestrate** | Run an implementation plan as a parallel swarm of coding agents: a planner pinned to Fable at high effort cuts it into workstreams with disjoint write surfaces, frozen contracts and single-owner hotspots; a script validates the cut, simulates the schedule, sizes the swarm and renders one narrow brief per agent; after one approval each workstream is built in its own git worktree, proved by a script and an independent validator, and squash-merged into one integration branch behind a gate. |
-| **swarm-tracker** | Companion to `swarm-orchestrate`: a live progress page for a swarm run. Creates a Data artifact on claude.ai from the run directory (headline figures, the schedule against the plan, progress over time, the dependency graph, planned against measured minutes, and workstream, event and gate tables), refreshes it at fixed moments of the swarm and when workstream counts change, and by default uploads pictures the run's own tests took into a gallery. Read only towards the run. |
+| **swarm-tracker** | Companion to `swarm-orchestrate`: a live progress page for a swarm run. Creates a Data artifact on claude.ai from the run directory (headline figures, the schedule against the plan, progress over time, the dependency graph, planned against measured minutes, and workstream, event and gate tables), refreshes it at fixed moments of the swarm and when workstream counts change, and by default uploads pictures the run's own tests took into a gallery. When no test takes pictures and you ask for them, the planner adds a capture helper, picture tests and a pictures gate, so the swarm builds the capture. Otherwise read only towards the run. |
 | **be-ambitious** | Make a task or prompt more ambitious using Felix Rieseberg's types of ambition: Altitude (aim at the outcome, the goal beyond the goal, as a three-rung ladder), Depth (work like the field's best expert, from the raw data, checked by an outside judge) and Range (bring in other fields and do what their experts do). Writes the plan and a rewritten prompt, then does the highest rung it can finish and check when handed a task. Vendored from `robonuggets/be-ambitious` (MIT). |
 
 ### Pi Assistant
@@ -309,10 +309,16 @@ the workstream counts change, no more often than every 90 seconds. **Pictures** 
 (`--no-screens` turns them off; `--screens <dir>` names a folder): `scripts/shots.py` chooses
 pictures the run's own tests wrote, drops exact
 duplicates, makes thumbnails, and stages uploads in batches; the session looks at every picture
-before uploading it, and the page shows them in one scrolling row. Gate results and statuses on
+before uploading it, and the page shows them in one scrolling row. **When no test takes
+pictures**, the session finds that out at pre-flight, before the planner starts. If you ask for
+pictures, the planner is given a decision to add a capture helper, a picture test for each screen
+the plan draws, and a pictures gate in each such workstream's check and in the final gate; the
+swarm builds them in its worktrees, with fixture data only and without starting the app, and the
+pictures are collected from the merged worktrees and the final gate
+(`skills/swarm-tracker/references/screenshot-capture.md`). Gate results and statuses on
 the page come from the swarm script's records, never from an agent's message. It is **read only
-towards the run**: it creates no worktree, moves no branch and runs no gate, and it writes only
-under `.swarm/<slug>/tracker/`. The artifact is private until you share it. Needs Python 3.8+ and
+towards the run**, apart from that picture decision: it creates no worktree, moves no branch and
+runs no gate, and it writes only under `.swarm/<slug>/tracker/`. The artifact is private until you share it. Needs Python 3.8+ and
 a claude.ai account with the Dashboard artifact type.
 
 ### When to Use the Agent-Loop Audit Command

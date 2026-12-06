@@ -119,7 +119,8 @@ Phase 8  Close          script     record, full gate, report, cleanup
    beside the phases below, as **Progress page** describes.
 
 Print a pre-flight summary: plan, slug, base commit, budget, agent cap and why, planner model and
-effort, engine, and whether the progress page and its pictures are on.
+effort, engine, whether the progress page and its pictures are on, and with pictures on, the
+one line from the tracker's picture check (its Step 0).
 
 ## Phase P — Plan draft (raw task only)
 
@@ -145,6 +146,8 @@ Follow `references/grounding.md`.
 
 Launch the planner once, with the **draft** packet from `references/packets.md`. That file also
 says how to launch it when the plugin agent type is not registered, and how `--planner` applies.
+With `TRACKER` and pictures on, finish the tracker's Step 0 first: a capture decision it produces
+goes in the packet's "Decisions the user made".
 
 The planner writes `tasking-plan.draft.json` and `decomposition-notes.md`, runs the checker on its
 own draft, and returns a verdict:
@@ -260,8 +263,11 @@ request for that page.
   `{RUN_DIR}/tracker/`. Its numbers come from `{RUN} status` and the run directory.
 - **Pictures are on by default.** Follow the tracker's Step 3 as workstreams that write pictures
   merge, and once more before `cleanup`. It uploads only pictures the run's own tests wrote, after
-  the session has looked at each one. With `--no-screens`, skip it. If no test in the run writes
-  pictures, say so once; do not start the app or take pictures another way.
+  the session has looked at each one. With `--no-screens`, skip it. Before Phase 2, the tracker's
+  Step 0 checks whether any test writes pictures. When none does and the user asks for pictures,
+  the planner gets a decision to build picture tests and a pictures gate as part of the run;
+  otherwise say once that no test writes pictures. Never start the app or take pictures another
+  way.
 - **A tracker fault never stops the swarm.** If the Artifact tool, the Dashboard ("Data") type or
   a save is not available, say so in one line, carry on with the run, and try again at the next
   refresh moment.
@@ -317,7 +323,7 @@ Flaky gates:   {gate ids accepted after one rerun}
 To take it:    git merge --ff-only swarm/{SLUG}/integration
 Left on disk:  {worktrees and branches that remain}
 Progress page: {link, private until shared | off (--no-tracker) | not created: why}
-Pictures:      {n uploaded, n left out and why | off (--no-screens) | none: no test wrote pictures}
+Pictures:      {n uploaded (n from workstream worktrees, n from the final gate), n left out and why | off (--no-screens) | none: no test wrote pictures}
 ```
 
 State failures plainly. Do not report the two-to-four-hour goal as a result.
