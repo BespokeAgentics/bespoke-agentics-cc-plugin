@@ -516,8 +516,10 @@ test('check: empty_diff, a red gate with its output in the log, and checks_exhau
   assert.equal(red.json.n, 2)
   const rec = r.checkFile('WS-0', 2)
   assert.equal(rec.pass, false)
-  assert.deepEqual(rec.gates.map((x) => [x.id, x.exit]), [['G-check', 1]])
-  assert.match(readFileSync(rec.log_path, 'utf8'), /gate: BROKEN marker found/)
+  // A red gate is run a second time before the check is called red: both runs are on record.
+  assert.deepEqual(rec.gates.map((x) => [x.id, x.exit, x.rerun === true]), [['G-check', 1, false], ['G-check', 1, true]])
+  assert.equal(rec.flaky_gates, undefined)
+  assert.match(readFileSync(rec.log_path, 'utf8'), /gate: BROKEN marker found[\s\S]*--- rerun from G-check, with no other gate running ---[\s\S]*gate: BROKEN marker found/)
   assert.equal(r.ws('WS-0').status, 'building')
   assert.equal(r.ws('WS-0').kind, 'gate')
   // The work is committed before the gates run, so the validator and the next attempt see it.
@@ -951,6 +953,77 @@ test('resume --retry-failed puts a failed workstream back; without it the workst
   assert.equal(again.code, 0)
   assert.equal(again.json.already, true)
   assert.equal(r.ws('WS-0').status, 'building')
+})
+
+test('check: a gate that is red and green on its rerun passes and is recorded as unstable; check_reruns 0 turns the rerun off', async () => {
+  // Red the first time it runs, green from then on. The marker is outside every worktree.
+  const onceRed = (marker) => `if [ -f '${marker}' ]; then echo gate ok; else : > '${marker}'; echo unstable: red on the first run; exit 1; fi`
+  const marker = join(mkdtempSync(join(tmpdir(), 'swarm-unstable-')), 'ran')
+  const r = await initRun({ tweak: (plan) => { plan.gates.catalog[0].cmd = onceRed(marker); plan.run.limits.gates_at_once = 2 } })
+  assert.equal((await r.sw('start', '--ws', 'WS-0')).code, 0)
+  edit(r.wt('WS-0'), 'src/types.ts', 'export type Id = number\n')
+  const c = await r.sw('check', '--ws', 'WS-0')
+  assert.equal(c.code, 0, JSON.stringify(c.json))
+  assert.deepEqual(c.json.flaky_gates, ['G-check'])
+  const rec = r.checkFile('WS-0', 1)
+  assert.equal(rec.pass, true)
+  assert.deepEqual(rec.gates.map((x) => [x.id, x.exit, x.rerun === true]), [['G-check', 1, false], ['G-check', 0, true]])
+  assert.match(readFileSync(rec.log_path, 'utf8'), /unstable: red on the first run[\s\S]*--- rerun from G-check, with no other gate running ---[\s\S]*gate ok/)
+  const flaky = r.events().filter((e) => e.ev === 'flaky_gate')
+  assert.deepEqual(flaky.map((e) => [e.gate, e.where, e.ws, e.sha]), [['G-check', 'check', 'WS-0', c.json.sha]])
+  assert.equal(r.ws('WS-0').status, 'checked')
+  assert.deepEqual(readdirSync(join(r.runDir, 'locks')).filter((n) => n.startsWith('gate-slot')), [], 'every gate slot is released')
+
+  // With the rerun turned off, the same gate is a red check after one run.
+  const marker2 = join(mkdtempSync(join(tmpdir(), 'swarm-unstable-')), 'ran')
+  const off = await initRun({ tweak: (plan) => { plan.gates.catalog[0].cmd = onceRed(marker2); plan.run.limits.check_reruns = 0 } })
+  assert.equal((await off.sw('start', '--ws', 'WS-0')).code, 0)
+  edit(off.wt('WS-0'), 'src/types.ts', 'export type Id = number\n')
+  const red = await off.sw('check', '--ws', 'WS-0')
+  assert.equal(red.code, 1)
+  assert.equal(red.json.kind, 'gate')
+  assert.equal(off.checkFile('WS-0', 1).gates.length, 1)
+  assert.deepEqual(off.events().filter((e) => e.ev === 'flaky_gate'), [])
+})
+
+test('resume --hold leaves a workstream and its dependents out, record keeps the run paused, and a retried workstream carries its last findings', async () => {
+  const r = await initRun()
+  await buildAndCheck(r, 'WS-0', 'src/types.ts', 'export type Id = number\n')
+  await r.sw('args')
+  const results = join(r.runDir, 'results.json')
+  const findings = ['major | src/types.ts:1 | Id is a number, the contract says string | probe: tsc', '', 7]
+  writeFileSync(results, JSON.stringify({ results: [{ id: 'WS-0', status: 'failed', kind: 'attempts_exhausted', attempts: 3, findings }] }))
+  assert.equal((await r.sw('record', '--results', results)).json.run, 'finished')
+  assert.deepEqual(readJson(join(r.runDir, 'ws', 'WS-0', 'last-result.json')).findings, [findings[0]], 'only the text findings are kept')
+
+  // WS-3 depends on WS-1, so holding WS-1 holds both. WS-0 is retried and starts with its findings.
+  const held = await r.sw('resume', '--retry-failed', '--hold', 'WS-1')
+  assert.equal(held.code, 0, JSON.stringify(held.json))
+  assert.deepEqual(held.json.held, ['WS-1', 'WS-3'])
+  const args = readJson(held.json.path)
+  assert.deepEqual(args.workstreams.map((w) => w.id), ['WS-0', 'WS-2'])
+  assert.deepEqual(args.held, ['WS-1', 'WS-3'])
+  assert.deepEqual(args.workstreams[0].findings, [findings[0]])
+  assert.equal(args.workstreams[1].findings, undefined)
+  assert.equal(r.ws('WS-0').status, 'pending')
+
+  // The scheduler returns with nothing parked, and the run still waits on what was held.
+  writeFileSync(results, JSON.stringify({ results: [{ id: 'WS-2', status: 'blocked', blockedBy: ['WS-0'] }] }))
+  const rec = await r.sw('record', '--results', results)
+  assert.equal(rec.json.run, 'paused')
+  assert.deepEqual(rec.json.held, ['WS-1', 'WS-3'])
+  assert.equal(r.state().run.status, 'paused')
+
+  // Without --hold everything that is not merged is scheduled again, and nothing is held.
+  const all = await r.sw('resume', '--retry-failed')
+  assert.equal(all.json.held, undefined)
+  assert.deepEqual(readJson(all.json.path).workstreams.map((w) => w.id), ['WS-0', 'WS-1', 'WS-2', 'WS-3'])
+  assert.equal(readJson(all.json.path).held, undefined)
+
+  const unknown = await r.sw('resume', '--hold', 'WS-99')
+  assert.equal(unknown.code, 3)
+  assert.equal(unknown.json.kind, 'unknown_ws')
+  assert.equal((await r.sw('resume', '--hold', 'nonsense')).code, 2)
 })
 
 test('resume refuses a run that was never initialized', async () => {

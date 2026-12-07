@@ -11,6 +11,7 @@ does not wait for a wave. The scheduler is the generic template
 - [Scheduler input](#scheduler-input)
 - [Per-workstream loop](#per-workstream-loop)
 - [Scheduling policy](#scheduling-policy)
+- [What a check does with a red gate](#what-a-check-does-with-a-red-gate)
 - [Return contracts](#return-contracts)
 - [Scheduler output](#scheduler-output)
 - [Stop conditions](#stop-conditions)
@@ -59,6 +60,15 @@ first), written as a number.
 `stage: "validate"` skips the first builder, because a passing check is on record. `interrupted:
 true` tells the first builder to inspect `git status` before it continues.
 
+`resume --retry-failed` adds `findings` to a workstream whose build attempts ran out in an earlier
+scheduler run: the last validator's findings, which `record` kept in `ws/WS-n/last-result.json`.
+The first builder gets them verbatim. Without them it would start from the brief alone and repeat
+the attempt that failed.
+
+With `resume --hold <ids>` the object also carries `held`: the workstreams left out of this
+scheduler run, which are the ones named and everything that depends on them. The scheduler does
+not read it. `record` does: a run with held workstreams is `paused`, not `finished`.
+
 ## Per-workstream loop
 
 ```
@@ -95,6 +105,24 @@ The simulator in `scripts/lib/schedule.mjs` and the template follow one policy, 
 models what actually runs. `references/sizing.md` states it exactly. In short: eligible
 workstreams are admitted in `priority` order (ties by id); a workstream that cannot start does not
 hold back the ones behind it; merges are serialized and batched.
+
+## What a check does with a red gate
+
+A builder mostly reads and edits. Its `check` is what loads the machine, and a loaded machine is
+where a test that depends on timing fails.
+
+1. The gates of a check run while the check holds one of `run.limits.gates_at_once` gate slots.
+   With the limit at 0 there are no slots and no bound.
+2. A red gate is run once more (`run.limits.check_reruns`, default 1; 0 turns it off). For the
+   rerun the check holds every gate slot, so no other check's gates run beside it.
+3. Green on the rerun: the check passes, its JSON carries `flaky_gates`, and a `flaky_gate` event
+   with `where: "check"` names the gate and the workstream. Red on the rerun: the check is red and
+   the log holds both outputs.
+4. A gate that ran out of time is not run again.
+
+So a builder is not asked to fix a gate that fails only beside other work. In one measured run of
+49 workstreams, 19 of 26 red checks came from four unstable tests and none of those from the
+workstream's own change; one builder ran the same commit through the gate four times.
 
 ## Return contracts
 
@@ -179,8 +207,15 @@ the builder's attempt fails, and the orchestrator tells the user which file was 
 When nothing more can progress, the Workflow returns and everything parked is asked in one batch.
 A refuted hard gate is never waived without the user.
 
-**After the run:** the full gate is red. `final-gate --bisect` names the first bad workstream
-commit, and the user decides. Nothing is reverted automatically.
+The rest of the run does not wait for the answer. `resume --retry-failed --hold <ids>` writes the
+scheduler's input without the held workstreams and without everything that depends on them; launch
+it before you ask. A held workstream keeps its state and its worktree, and a later `resume` without
+`--hold` schedules it again.
+
+**After the run:** the full gate is red, and red again on its rerun. Read the failing test in
+`final-gate.log`, then `final-gate --bisect` names the first bad workstream commit, and the user
+decides. Nothing is reverted automatically. A later `final-gate` at the same commit starts at the
+gate that is not green yet.
 
 ## Agent-engine fallback
 

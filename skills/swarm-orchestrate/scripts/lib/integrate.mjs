@@ -412,7 +412,7 @@ async function integrate(ctx) {
 
 async function finalGate(ctx) {
   const run = loadRun(ctx)
-  const { flags } = parseArgs(ctx.argv, { bool: ['bisect'], str: ['timeout-seconds'] })
+  const { flags } = parseArgs(ctx.argv, { bool: ['bisect', 'all', 'no-rerun'], str: ['timeout-seconds'] })
   const timeoutSeconds = flags['timeout-seconds'] === undefined ? 3600 : Number(flags['timeout-seconds'])
   if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) {
     throw bad('bad_flag', '--timeout-seconds needs a positive number')
@@ -425,16 +425,48 @@ async function finalGate(ctx) {
     const opts = { cwd: iwt, env: slotEnv(plan, 0), timeoutSeconds }
     const prov = provisioner(runDir, plan, iwt, tip)
     const logPath = join(runDir, 'final-gate.log')
+    const provenPath = join(runDir, 'final-gate.json')
     let log = ''
     const result = { pass: false, failed: null, first_bad_ws: null }
     let firstBadCommit = null
     let failure = null
     try {
       resetWorktree(iwt, tip)
-      const full = await runGates(plan, ids, opts)
-      log = `# final gate at ${tip} (${ref})\n${full.output}`
+      // A gate that was green at this very commit in an earlier call is not run again: a second
+      // call after a red gate, or after the session that ran the first one ended, goes on from
+      // the gate that has no result yet. `--all` runs every gate whatever is on record.
+      const earlier = readJsonIfExists(provenPath)
+      const proven = !flags.all && earlier?.tip === tip && Array.isArray(earlier.passed)
+        ? earlier.passed.filter((g) => ids.includes(g)) : []
+      const passed = [...proven]
+      const flaky = []
+      let failedGate = null
+      log = `# final gate at ${tip} (${ref})\n`
+      if (proven.length) log += `# green at this commit in an earlier call, not run again: ${proven.join(', ')}\n`
+      for (const id of ids) {
+        if (proven.includes(id)) continue
+        let r = await runGates(plan, [id], opts)
+        log += r.output
+        // One rerun separates an unstable gate from a red one, as in the merge queue. A gate that
+        // ran out of time is not run again.
+        if (!r.pass && !r.timed_out && !flags['no-rerun']) {
+          const again = await runGates(plan, [id], opts)
+          log += `--- rerun of ${id} ---\n${again.output}`
+          if (again.pass) {
+            appendEvent(runDir, { ev: 'flaky_gate', gate: id, where: 'final_full', sha: tip })
+            flaky.push(id)
+          }
+          r = again
+        }
+        if (!r.pass) { failedGate = id; break }
+        passed.push(id)
+        writeJsonAtomic(provenPath, { tip, passed })
+      }
+      const full = { pass: failedGate === null, failed: failedGate }
       result.pass = full.pass
       result.failed = full.failed
+      if (proven.length) result.skipped = proven
+      if (flaky.length) result.flaky = flaky
       if (!full.pass && flags.bisect) {
         // Only the gate that failed is rerun: the question is where it turned red.
         const greenAt = async (commit) => {

@@ -2,7 +2,8 @@
   "_provenance": { "source": "author defaults, inferred; not measured" },
   "run": {
     "build_attempts": 3, "integrate_rounds": 2, "max_failures": 3, "batch": 6,
-    "checks_per_ws": 12, "gate_timeout_seconds": 540
+    "checks_per_ws": 12, "gate_timeout_seconds": 540,
+    "gates_at_once": 0, "check_reruns": 1
   },
   "planning": {
     "planner_calls": 4, "critique_rounds": 2,

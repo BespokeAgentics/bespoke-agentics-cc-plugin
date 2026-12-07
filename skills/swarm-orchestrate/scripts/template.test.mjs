@@ -848,6 +848,15 @@ test('resume stage validate: the first builder is skipped, and a failed verdict 
   assert.ok(builds(fail.calls, 'WS-1')[0].prompt.includes('major | a.ts:1 | wrong | seen'))
 })
 
+test('resume with carried findings: the first builder of a retried workstream gets the last validator\'s findings', async () => {
+  const finding = 'major | src/a.ts:3 | the cap is not applied | probe: 909-byte file'
+  const { calls } = await run(makeArgs([ws('WS-1', { findings: [finding] }), ws('WS-2')]))
+  const first = builds(calls, 'WS-1')[0].prompt
+  assert.ok(first.includes('In an earlier run of the scheduler this workstream used up its build attempts'))
+  assert.ok(first.includes(`- ${finding}`))
+  assert.ok(!builds(calls, 'WS-2')[0].prompt.includes('earlier run of the scheduler'), 'only the retried one is told')
+})
+
 test('resume interrupted: the first builder is told to inspect the worktree before it continues', async () => {
   const { calls } = await run(makeArgs([ws('WS-1', { interrupted: true }), ws('WS-2')]))
   assert.ok(builds(calls, 'WS-1')[0].prompt.includes('the previous agent died: inspect git status in the worktree first'))

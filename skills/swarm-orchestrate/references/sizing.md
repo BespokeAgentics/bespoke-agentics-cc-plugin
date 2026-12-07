@@ -9,6 +9,7 @@ smallest size that is close to the best.
 - [Durations](#durations)
 - [Scheduling policy](#scheduling-policy)
 - [Choosing k](#choosing-k)
+- [Gates at once](#gates-at-once)
 - [What is reported](#what-is-reported)
 - [Over budget](#over-budget)
 - [How good the numbers are](#how-good-the-numbers-are)
@@ -66,6 +67,21 @@ template's behaviour at an exact tie depends on promise ordering.
 "Stop when the next agent saves under 5%" is not used: it halts on a plateau that comes before a
 real drop.
 
+## Gates at once
+
+k counts agents. The machine is loaded by gates. `run.limits.gates_at_once` bounds how many checks
+run their gates at the same moment, whatever k is; 0, the default, is no bound.
+
+- Set it when one gate run keeps several cores busy for more than about a minute, or when the
+  suite has tests that depend on timing. Half of k, and at least 2, is a starting point.
+- With a bound, k can stay high. A builder that waits for a gate slot holds its concurrency slot
+  and uses no CPU.
+- The simulator does not model the bound. When checks queue, the run is slower than the
+  prediction; the report's measured time says by how much.
+- One measurement (one project, a gate of about 6 minutes, no bound): at 7 agents, 12 of 13 checks
+  were red on timing tests and the run drained; at 4 agents the same tests failed in about 1 check
+  in 10. This is one project on one machine, not a rule.
+
 ## What is reported
 
 | Field | Meaning |
@@ -122,6 +138,7 @@ raise the budget, or stop at the plan. A deferral is never applied silently.
   `swarm.mjs calibrate` writes `.swarm/calibration.json` with the median and p90 per size. A size
   with fewer than 5 samples keeps its default. The label becomes "calibrated on n = …".
 - **Gate contention is not modelled.** Gate seconds are measured once, alone. Several test suites
-  on one machine run slower. This is why the default cap is 8 and not 16.
+  on one machine run slower, and tests that depend on timing start to fail. This is why the
+  default cap is 8 and not 16, and what `gates_at_once` is for.
 - **The target is a goal.** Two to four hours for a multi-day task is what the design aims at. Each
   run reports its measured speedup (agent-time divided by wall-clock) next to the prediction.

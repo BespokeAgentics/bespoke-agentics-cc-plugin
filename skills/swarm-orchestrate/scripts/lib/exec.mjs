@@ -25,7 +25,9 @@ import {
   statusPorcelain, trailerCommits,
 } from './git.mjs'
 import { compare, dirtyPaths, snapshot } from './guard.mjs'
-import { breakStaleLocks, withLock, withLockAsync } from './lock.mjs'
+import {
+  breakStaleLocks, slotNames, withAllSlotsAsync, withLock, withLockAsync, withSlotAsync,
+} from './lock.mjs'
 import { allowed, coveredBy, partition, patternCovers } from './own.mjs'
 import {
   PROVISION_LOCK, PROVISION_WAIT_MS, depsSizeMb, depsStale, detectProvision, provisionWorktree,
@@ -639,8 +641,15 @@ const CHECK_HINTS = {
   conflict_unresolved: 'A merge from "sync" still has unresolved conflicts. Resolve the ones in your write surface; report any other in out_of_scope_needs.',
   ownership: 'Paths outside this workstream\'s write surface were changed. Restore them to their original content; nothing was committed.',
   empty_diff: 'The worktree has no change. Edits usually landed somewhere else: check the absolute paths you wrote to.',
-  gate: 'A gate failed. The full output is in the log.',
+  gate: 'A gate failed, and failed again when it was run a second time. The full output of both runs is in the log.',
   gate_timeout: 'A gate ran past its time limit and was killed. The output so far is in the log.',
+}
+
+// The slots that bound concurrent gate runs, and how many there are for this run (0: no bound).
+const GATE_SLOT = 'gate-slot'
+function gateCap(run) {
+  const n = Number(run.limits.gates_at_once ?? 0)
+  return Number.isInteger(n) && n > 0 ? n : 0
 }
 
 async function check(ctx) {
@@ -680,7 +689,9 @@ async function check(ctx) {
       writeFileAtomic(logPath, log || `no gate ran: ${kind}\n`)
       writeJsonAtomic(detail, rec)
       appendEvent(runDir, { ev: 'check', ws: id, n, pass: rec.pass, kind, sha: rec.sha, seconds, detail_path: detail })
-      if (rec.pass) return { sha: rec.sha, n, detail_path: detail, smells: rec.smells }
+      if (rec.pass) {
+        return { sha: rec.sha, n, detail_path: detail, smells: rec.smells, ...(rec.flaky_gates ? { flaky_gates: rec.flaky_gates } : {}) }
+      }
       return {
         kind, exit: 1, sha: rec.sha, n, detail_path: detail, offenders: rec.offenders.slice(0, 20),
         smells: rec.smells, message: rec.message, ...(rec.failed_gate ? { failed_gate: rec.failed_gate } : {}),
@@ -773,11 +784,31 @@ async function check(ctx) {
     rec.smells = countSmells(gitOk(wt, ['diff', '--no-color', '--no-ext-diff', '--no-textconv', '--no-renames', '-U0', base, rec.sha]))
 
     // 8. Gates, run by the script in the worktree. An agent's "the gates pass" is not evidence.
-    const g = await runGates(plan, gatesFor(plan, id), {
-      cwd: wt, env: slotEnv(plan, ws.slot), timeoutSeconds: run.limits.gate_timeout_seconds,
-    })
+    // `gates_at_once` bounds how many checks run their gates at the same moment, whatever the
+    // number of builders: a builder mostly reads and edits, and it is the gates that load the
+    // machine. 0 means no bound.
+    const gateIds = gatesFor(plan, id)
+    const gateOpts = { cwd: wt, env: slotEnv(plan, ws.slot), timeoutSeconds: run.limits.gate_timeout_seconds }
+    const cap = gateCap(run)
+    let g = await withSlotAsync(runDir, GATE_SLOT, cap, () => runGates(plan, gateIds, gateOpts))
     log += g.output
-    rec.gates = g.results.map((r) => ({ id: r.id, cmd: r.cmd, exit: r.exit, seconds: r.seconds }))
+    const asRecord = (r, extra = {}) => ({ id: r.id, cmd: r.cmd, exit: r.exit, seconds: r.seconds, ...extra })
+    rec.gates = g.results.map((r) => asRecord(r))
+    // A red gate is run once more, and this time with every gate slot held, so that no other
+    // check's gates run beside it. Green on the rerun means the gate is unstable under load or by
+    // chance: the check passes, and the run records which gate it was. Red twice is a red check.
+    // A gate that ran out of time is not run again: that would cost a second time limit.
+    if (!g.pass && !g.timed_out && (run.limits.check_reruns ?? 0) > 0) {
+      const first = g.failed
+      const again = await withAllSlotsAsync(runDir, GATE_SLOT, cap, () => runGates(plan, gateIds.slice(gateIds.indexOf(first)), gateOpts))
+      log += `--- rerun from ${first}, with no other gate running ---\n${again.output}`
+      rec.gates.push(...again.results.map((r) => asRecord(r, { rerun: true })))
+      if (again.pass) {
+        rec.flaky_gates = [first]
+        appendEvent(runDir, { ev: 'flaky_gate', gate: first, where: 'check', ws: id, sha: rec.sha })
+      }
+      g = again
+    }
     if (!g.pass) return finish(g.timed_out ? 'gate_timeout' : 'gate', { failed_gate: g.failed })
     return finish('ok')
   })
@@ -930,7 +961,45 @@ async function status(ctx) {
 // args · record · resume
 // ---------------------------------------------------------------------------------------------
 
-const ARGS_SPEC = { str: ['k', 'workers'], bool: ['retry-failed'] }
+const ARGS_SPEC = { str: ['k', 'workers', 'hold'], bool: ['retry-failed'] }
+
+// What the scheduler reported for a workstream that stopped: kept so that a later builder is told
+// what the last validator found, and not only the builders of the same scheduler run.
+const lastResultPath = (run, id) => join(run.P.wsDir(id), 'last-result.json')
+const textList = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string' && x.trim()).map(String) : [])
+const MAX_CARRIED = 12
+const MAX_CARRIED_CHARS = 4000
+
+// The findings a retried workstream starts with: the last validator's, when its attempts ran out.
+function carriedFindings(run, id) {
+  const last = readJsonIfExists(lastResultPath(run, id))
+  if (last?.status !== 'failed') return []
+  return textList(last.findings).slice(0, MAX_CARRIED).map((f) => (f.length > MAX_CARRIED_CHARS ? `${f.slice(0, MAX_CARRIED_CHARS)} …` : f))
+}
+
+// `--hold WS-a,WS-b`: the workstreams named, and every workstream that depends on one of them.
+// They are left out of the scheduler's input and keep their state, so the rest of the run can go
+// on while the user decides about them.
+function heldIds(plan, flag) {
+  if (flag === undefined) return new Set()
+  const named = String(flag).split(',').map((x) => x.trim()).filter(Boolean)
+  if (!named.length) throw bad('bad_flag', '--hold takes workstream ids separated by commas')
+  const known = new Set(planIds(plan))
+  for (const id of named) {
+    assertWsId(id)
+    if (!known.has(id)) throw refuse('unknown_ws', `workstream ${id} is not part of this run`)
+  }
+  const deps = plan.computed?.deps_effective ?? {}
+  const held = new Set(named)
+  let grew = true
+  while (grew) {
+    grew = false
+    for (const id of known) {
+      if (!held.has(id) && (deps[id] ?? []).some((d) => held.has(d))) { held.add(id); grew = true }
+    }
+  }
+  return held
+}
 
 const shq = (s) => (/^[A-Za-z0-9_/.:=@%+,-]+$/.test(s) ? s : `'${s.replaceAll("'", "'\\''")}'`)
 
@@ -953,9 +1022,11 @@ function writeArgs(run, flags, { stages = new Map(), startEvent = true } = {}) {
   const ids = planIds(plan)
   const done = ids.filter((id) => merged.has(id))
   const order = plan.computed?.priority ?? []
+  const held = heldIds(plan, flags.hold)
   const workstreams = []
   for (const id of ids) {
     if (merged.has(id)) continue
+    if (held.has(id)) continue
     const st = state.workstreams[id]?.status ?? 'pending'
     const stopped = st === 'failed' || st === 'parked'
     if (stopped && !flags['retry-failed']) continue
@@ -972,6 +1043,7 @@ function writeArgs(run, flags, { stages = new Map(), startEvent = true } = {}) {
       build = { model: workers, effort: tier.build?.effort ?? 'medium' }
     }
     const at = order.indexOf(id)
+    const findings = st === 'failed' ? carriedFindings(run, id) : []
     workstreams.push({
       id,
       deps: plan.computed?.deps_effective?.[id] ?? [],
@@ -980,9 +1052,11 @@ function writeArgs(run, flags, { stages = new Map(), startEvent = true } = {}) {
       build, validate,
       brief: P.brief(id),
       validateBrief: P.validateBrief(id),
+      ...(findings.length ? { findings } : {}),
       ...(stages.get(id) ?? {}),
     })
   }
+  const heldOpen = [...held].filter((id) => !merged.has(id)).sort(natCmp)
   const L = run.limits
   writeJsonAtomic(P.workflowArgs, {
     cli: `node ${shq(SWARM_PATH)} --run ${shq(runDir)}`,
@@ -992,11 +1066,16 @@ function writeArgs(run, flags, { stages = new Map(), startEvent = true } = {}) {
     limits: { build: L.build_attempts, integrate: L.integrate_rounds, maxFailures: L.max_failures, batch: L.batch },
     courier: { ...ROSTER.courier, timeoutMs: 590000 },
     workstreams,
+    // Not read by the scheduler. `record` reads it: a run with held workstreams is not finished.
+    ...(heldOpen.length ? { held: heldOpen } : {}),
   })
   if (startEvent) {
     appendEvent(runDir, { ev: 'run_started', concurrency, workers, workstreams: workstreams.length, done: done.length })
   }
-  return { path: P.workflowArgs, concurrency, workstreams: workstreams.length, done: done.length }
+  return {
+    path: P.workflowArgs, concurrency, workstreams: workstreams.length, done: done.length,
+    ...(heldOpen.length ? { held: heldOpen } : {}),
+  }
 }
 
 async function args(ctx) {
@@ -1038,12 +1117,22 @@ async function record(ctx) {
     } else {
       count(r.status)
       appendEvent(run.runDir, { ev: 'ws_final', ws: r.id, status: r.status, kind: r.kind ?? r.reason ?? null })
+      if (r.status === 'failed' || r.status === 'parked') {
+        const kept = {
+          status: r.status, kind: r.kind ?? r.reason ?? null, attempts: r.attempts ?? null,
+          findings: textList(r.findings), questions: textList(r.questions),
+        }
+        if (kept.findings.length || kept.questions.length) writeJsonAtomic(join(ensureDir(run.P.wsDir(r.id)), 'last-result.json'), kept)
+      }
     }
   }
-  const parked = results.some((r) => r.status === 'parked' && !merged.has(r.id))
-  if (parked) appendEvent(run.runDir, { ev: 'run_paused', parked: results.filter((r) => r.status === 'parked').map((r) => r.id) })
+  // Workstreams that `resume --hold` left out of this scheduler run still wait for the user.
+  const held = textList(readJsonIfExists(run.P.workflowArgs)?.held).filter((id) => known.has(id) && !merged.has(id))
+  const parkedIds = results.filter((r) => r.status === 'parked' && !merged.has(r.id)).map((r) => r.id)
+  const paused = parkedIds.length > 0 || held.length > 0
+  if (paused) appendEvent(run.runDir, { ev: 'run_paused', parked: parkedIds, ...(held.length ? { held } : {}) })
   else appendEvent(run.runDir, { ev: 'run_finished', drained: file.draining ?? null })
-  return { counts, run: parked ? 'paused' : 'finished' }
+  return { counts, run: paused ? 'paused' : 'finished', ...(held.length ? { held } : {}) }
 }
 
 // The integration worktree is script-owned scratch: whatever a crashed `integrate` left in it is
@@ -1075,7 +1164,10 @@ async function resume(ctx) {
   const ids = planIds(plan)
 
   // 1. Locks whose owner process is gone.
-  const brokenLocks = breakStaleLocks(runDir, ['state', 'init', 'start', 'integrate', 'canary', ...ids.map((id) => `check-${id}`)])
+  const brokenLocks = breakStaleLocks(runDir, [
+    'state', 'init', 'start', 'integrate', 'canary', ...ids.map((id) => `check-${id}`),
+    ...slotNames(GATE_SLOT, gateCap(run)),
+  ])
 
   let state = requireInitialized(run)
   const tip = revParse(root, run.intRef)

@@ -111,6 +111,7 @@ export function validDraft(repo, slug = 'shop') {
       limits: {
         build_attempts: 3, integrate_rounds: 2, max_failures: 3, batch: 6,
         checks_per_ws: 12, gate_timeout_seconds: 540,
+        gates_at_once: 0, check_reruns: 1,
       },
     },
     verdict: 'swarm',

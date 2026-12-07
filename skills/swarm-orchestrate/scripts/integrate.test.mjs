@@ -7,8 +7,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import {
-  appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync,
+  appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { ensureExclude, names } from './lib/git.mjs'
 import {
@@ -570,6 +571,60 @@ test('final-gate: red, and --bisect names the first bad workstream', async () =>
   assertIntegrationClean(env)
 
   assert.equal((await env.run('final-gate', '--timeout-seconds', 'soon')).code, 2)
+})
+
+test('final-gate: a gate that is red and green on its rerun is unstable, not red; --no-rerun turns the rerun off', async () => {
+  const onceRed = (marker) => `if [ -f '${marker}' ]; then echo full ok; else : > '${marker}'; echo unstable: red on the first run; exit 1; fi`
+  const withUnstable = (marker) => (plan) => {
+    plan.gates.catalog.push({ id: 'G-full', cmd: onceRed(marker), source: 'test' })
+    plan.gates.final_full = ['G-check', 'G-full']
+  }
+  const marker = join(mkdtempSync(join(tmpdir(), 'swarm-unstable-')), 'ran')
+  const env = open({ plan: withUnstable(marker) })
+  const a = stage(env, 'WS-1', { 'src/orders/total.ts': 'x\n' })
+  assert.equal((await env.run('integrate', a.cand)).code, 0)
+
+  const r = await env.run('final-gate')
+  assert.equal(r.code, 0, r.stdout)
+  assert.deepEqual([r.json.pass, r.json.failed, r.json.flaky], [true, null, ['G-full']])
+  assert.match(readFileSync(r.json.detail_path, 'utf8'), /unstable: red on the first run[\s\S]*--- rerun of G-full ---[\s\S]*full ok/)
+  assert.deepEqual(env.events('flaky_gate').map((e) => [e.gate, e.where]), [['G-full', 'final_full']])
+  assertIntegrationClean(env)
+
+  const marker2 = join(mkdtempSync(join(tmpdir(), 'swarm-unstable-')), 'ran')
+  const strict = open({ plan: withUnstable(marker2) })
+  const b = stage(strict, 'WS-1', { 'src/orders/total.ts': 'x\n' })
+  assert.equal((await strict.run('integrate', b.cand)).code, 0)
+  const red = await strict.run('final-gate', '--no-rerun')
+  assert.equal(red.code, 1, red.stdout)
+  assert.deepEqual([red.json.pass, red.json.failed, red.json.flaky], [false, 'G-full', undefined])
+})
+
+test('final-gate: a second call at the same commit runs only the gates that are not green yet; --all runs every gate', async () => {
+  const env = open({ plan: withFullGate })
+  const a = stage(env, 'WS-1', { 'src/orders/total.ts': 'FULLBAD\n' })
+  assert.equal((await env.run('integrate', a.cand)).code, 0)
+
+  const first = await env.run('final-gate')
+  assert.equal(first.code, 1, first.stdout)
+  assert.deepEqual([first.json.failed, first.json.skipped], ['G-full', undefined])
+  assert.deepEqual(JSON.parse(readFileSync(join(env.runDir, 'final-gate.json'), 'utf8')).passed, ['G-check'])
+
+  const second = await env.run('final-gate')
+  assert.equal(second.code, 1)
+  assert.deepEqual([second.json.failed, second.json.skipped], ['G-full', ['G-check']])
+  const log = readFileSync(second.json.detail_path, 'utf8')
+  assert.match(log, /# green at this commit in an earlier call, not run again: G-check/)
+  assert.doesNotMatch(log, /\[G-check\]/, 'the gate that was green is not in this call\'s transcript')
+
+  const all = await env.run('final-gate', '--all')
+  assert.equal(all.json.skipped, undefined)
+  assert.match(readFileSync(all.json.detail_path, 'utf8'), /\[G-check\]/)
+
+  // A new commit on the branch is a new question: nothing is skipped.
+  const b = stage(env, 'WS-2', { 'src/users/name.ts': 'x\n' })
+  assert.equal((await env.run('integrate', b.cand)).code, 0)
+  assert.equal((await env.run('final-gate')).json.skipped, undefined)
 })
 
 test('final-gate: a gate that is already red at base reports @base', async () => {

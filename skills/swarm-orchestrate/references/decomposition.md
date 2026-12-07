@@ -139,3 +139,22 @@ Check your draft against each before you return it. Most frequent first.
    an integration workstream would own nothing: accept `W-NO-INTEGRATION`, make sure `final_full`
    runs the whole suite, and say so in your notes.
 10. **Ordering by convention.** Migration numbers and timestamps. One owner, or a `sequential` hotspot.
+11. **A test that counts what a placeholder does.** A contract lane lands placeholder screens or
+    stub routes, and another lane tests the whole app against them: how many requests a page
+    sends, which root id is drawn, which text. The lane that replaces the placeholder then turns a
+    merged lane's test red and may not edit it. Have such tests assert what stays true for the
+    real thing, or give the replacing lane that test file with an order after its owner.
+12. **A contract the schema cannot hold.** The API contract says a thing exists before a step, the
+    migration lane's table has no place for it, and both lanes are green alone. For each state the
+    contract names, name the column or file that holds it.
+13. **Text fixed word for word that a project rule rejects.** A sentence, a name or a message
+    written into a `done_when` must pass the project's own wording, lint and naming tests. Check
+    it against them when you write it, or state the constraint and let the builder word it.
+14. **A lane under a gate larger than its change.** A lane that changes documents only does not
+    need the full test suite four times. Give each lane the smallest gate that can catch its
+    mistakes: a documents gate, a gate for one side of the product, the full gate where the change
+    crosses sides.
+15. **A check with no end.** "No crafted input can exhaust memory" for a third-party parser has no
+    finite proof: each validator round finds one more input and the attempts run out. Bound it by
+    construction (refuse the format, a process with a memory limit) or record it as a risk the
+    user accepts, and write the `done_when` for that.

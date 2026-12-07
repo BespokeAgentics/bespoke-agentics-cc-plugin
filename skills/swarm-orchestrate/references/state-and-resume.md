@@ -13,6 +13,7 @@ until a script command has confirmed it.
 - [Commands: planning](#commands-planning)
 - [Commands: execution](#commands-execution)
 - [Resume](#resume)
+- [Changing the plan during a run](#changing-the-plan-during-a-run)
 
 ## Calling convention
 
@@ -86,7 +87,10 @@ edited.
 | `ws/WS-n/check-<k>.json`, `.log` | `check` | ownership proof, gate exit codes, full gate output |
 | `ws/WS-n/verdict-<sha>.json` | `verdict` | the validator's structured verdict |
 | `ws/WS-n/integrate-<k>.json` | `integrate` | why a candidate was rejected, with the conflict or gate output |
+| `ws/WS-n/last-result.json` | `record` | what the scheduler reported for a workstream that failed or was parked: its findings and questions. `resume --retry-failed` gives the findings to the next builder |
 | `final-gate.log` | `final-gate` | the full gate's output |
+| `final-gate.json` | `final-gate` | the gates that passed, and the commit they passed at |
+| `locks/gate-slot-<i>.lock` | `check` | one per gate slot, while a check's gates run |
 | `metrics.json`, `report.md` | `report` | predicted against measured |
 | `../history.jsonl`, `../calibration.json` | `report`, `calibrate` | one line per finished workstream; measured size medians |
 
@@ -146,15 +150,15 @@ branch, never by the state file. When the two disagree, git wins and the state i
 | `args [--k <n>] [--workers auto\|inherit\|<model>] [--retry-failed]` | Writes the scheduler's input for every workstream that is not merged. Writes `run_started`. | `path`, `concurrency`, `workstreams`, `done` |
 | `start --ws <id>` | Creates the workstream's worktree and branch from the integration tip, provisions it, assigns its slot. Exit 3 `deps_unmerged`, `branch_diverged` or `already_merged`. | `wt`, `branch`, `sha`, `slot`, `already` |
 | `exec --ws <id> -- <cmd...>` | Runs a command in the workstream's worktree with its slot environment. Passes output and exit code through. | (none) |
-| `check --ws <id>` | Proves ownership, stages owned paths only, commits, runs the gates. Exit 1 with `kind` `ownership`, `escape`, `empty_diff`, `branch_integrity`, `conflict_unresolved`, `gate` or `gate_timeout`. Exit 3 `checks_exhausted`. | `sha`, `n`, `detail_path`, `offenders[]`, `smells{}` |
+| `check --ws <id>` | Proves ownership, stages owned paths only, commits, runs the gates in a gate slot, and runs a red gate once more with every slot held. Exit 1 with `kind` `ownership`, `escape`, `empty_diff`, `branch_integrity`, `conflict_unresolved`, `gate` or `gate_timeout`. Exit 3 `checks_exhausted`. | `sha`, `n`, `detail_path`, `offenders[]`, `smells{}`, `flaky_gates[]` (red, then green on the rerun) |
 | `verdict --ws <id> --sha <sha> (--pass \| --fail) [--file <json>]` | Records the validator's verdict for a checked SHA. Exit 3 when the SHA has no passing check. | `sha`, `pass` |
 | `sync --ws <id>` | Merges the integration tip into the workstream's worktree. Exit 1 `conflict` leaves the markers for the builder. | `clean`, `conflicted[]`, `base_sha` |
 | `integrate <id@sha>...` | Trial squash-merges each candidate, runs the fast gate, advances the branch by compare-and-swap. Exit 1 when any candidate is rejected. | `merged[]`, `rejected[{id, kind, detail_path}]`, `integration_sha`, `flaky[]` (gate ids), `already`, `already_merged[]` |
 | `next` | The ready set, for the agent-engine fallback. | `ready[]`, `running[]`, `waiting[]`, `blocked[]`, `finished` |
 | `status [--ws <id>]` | A summary small enough for the orchestrator's context. | `run{}`, `counts{}`, `workstreams[{id, status, kind}]`, `escapes[{ws, n, detail_path}]` (checks that found an edit in the user's checkout); with `--ws`: `wt`, `branch`, `checked_sha`, `verdict_sha`, `detail_path` |
-| `record --results <json-file>` | Writes the scheduler's final status for every workstream that did not merge. Writes `run_finished` (or `run_paused` when work is parked). | `counts{}` |
-| `resume [--retry-failed]` | Reconciles the state with git, then behaves as `args`. | `reconciled[]`, `path`, `concurrency`, `workstreams`, `done` |
-| `final-gate [--bisect] [--timeout-seconds N]` | Runs the full gate on the integration tip (default timeout one hour). `--bisect` names the first bad workstream commit; `@base` means the gate was already red at the base. Exit 1 when red. | `pass`, `failed`, `first_bad_ws`, `first_bad_commit`, `integration_sha`, `detail_path` |
+| `record --results <json-file>` | Writes the scheduler's final status for every workstream that did not merge, and keeps the findings and questions of a failed or parked one in `last-result.json`. Writes `run_finished`, or `run_paused` when work is parked or held. | `counts{}`, `run`, `held[]` |
+| `resume [--retry-failed] [--hold <id,id>]` | Reconciles the state with git, then behaves as `args`. `--hold` leaves the named workstreams and everything that depends on them out of the scheduler's input and does not change their state. Exit 3 `unknown_ws`. | `reconciled[]`, `path`, `concurrency`, `workstreams`, `done`, `held[]` |
+| `final-gate [--bisect] [--all] [--no-rerun] [--timeout-seconds N]` | Runs the full gate on the integration tip, gate by gate (default timeout one hour each). A red gate is run once more unless `--no-rerun`. Gates that passed at this commit in an earlier call are not run again unless `--all`. `--bisect` names the first bad workstream commit; `@base` means the gate was already red at the base. Exit 1 when red. | `pass`, `failed`, `first_bad_ws`, `first_bad_commit`, `integration_sha`, `detail_path`, `skipped[]`, `flaky[]` |
 | `report` | Computes measured times from the events and writes the report. Appends to `history.jsonl`. | `path`, `metrics_path`, `wall_minutes`, `active_wall_minutes`, `agent_minutes`, `measured_speedup`, `claimed_speedup`, `predicted_wall_p50`, `history_added` |
 | `cleanup [--branches] [--include-unmerged --confirm <slug>]` | Removes worktrees that are merged, clean and unchanged since their merge. Anything else needs the typed confirmation. | `removed[]`, `kept[{id, why}]` (`unmerged`, `dirty`, `moved_since_merge`, `remove_failed`), `branches_deleted[]`, `integration_removed` |
 
@@ -177,7 +181,8 @@ candidate), `no_passing_check`, `no_verdict`, `stale_sha` (the SHA is not the br
 | A passing check and a passing verdict for its branch tip, not merged | goes straight to the merge queue |
 | A passing check for its tip, no verdict | goes to validation |
 | `building`, worktree has uncommitted work | work is kept byte for byte; `ws_interrupted` is written; the next builder is told to inspect `git status` first. An interrupted attempt does not count against the cap, up to 2 interrupts |
-| `failed` or `parked` | stays, unless `--retry-failed` |
+| `failed` or `parked` | stays, unless `--retry-failed`. A failed one that is retried carries the last validator's findings to its first builder |
+| Named by `--hold`, or depending on one that is | left out of the scheduler's input; its state is not changed |
 | State names a worktree or branch that does not exist | exit 3 `run_corrupt`. Start over with the skill's `--force`, which makes `intake resolve` move the run directory to `<slug>-superseded` |
 
 4. Write `workflow-args.json` for the workstreams that remain, with the merged ones in `done`.
@@ -190,3 +195,32 @@ did after that last event and before the kill is not counted in any time.
 
 The Workflow tool's own `resumeFromRunId` is not used. Its cache replays agent calls by position,
 and this scheduler's call order depends on which workstream finishes first.
+
+## Changing the plan during a run
+
+The user's answer to a parked workstream often changes the plan: one more owned path, a reworded
+`done_when`, a dependency. The approval is bound to the plan's hash, so a changed plan is approved
+again. The planner's calls are usually used up by then, and the change is small, so it is made
+mechanically:
+
+1. Keep a copy of `tasking-plan.draft.json`. Change the draft with a small script, not by hand,
+   and keep the script: it is the record of what changed, and it can be run again on the copy.
+2. Record the user's decision as one entry of `open_questions` with `blocking: false`, the
+   decision as its `default`, and the workstreams it binds in `affects`. The briefs print it under
+   "Decisions already made". A builder never sees the conversation, so a decision that is only
+   said in chat does not reach it.
+3. `plan check --fill --final`, then `plan render plan`. Fix every error. Compare the draft with
+   the copy and confirm that only the intended workstreams and top-level keys differ.
+4. Add the answer, in the user's words, to the answers file, and run
+   `approve --k <n> --answers <file>`. Note in it where the user chose against the recommendation.
+5. `resume --retry-failed`, launch the scheduler, `record`.
+
+What such an edit usually trips over in the checker:
+
+- `notes` has a length limit. Put a decision in `open_questions`, not in the notes.
+- A `depends_on` entry is an object `{on, why}`.
+- An owned path is `existing` when it is tracked at the base commit, and `new` otherwise, also
+  for a file that another workstream of this run created.
+- A path that two workstreams own needs an order between them, also when one of them has merged.
+
+Never record an approval the user did not give. A change the user did not ask for is asked first.

@@ -141,6 +141,10 @@ Follow `references/grounding.md`.
 4. **A red baseline gate stops the pipeline.** Ask the user: fix it first, or waive that gate for
    this run (`{RUN} approve --waive G-<id>` records the waiver). No runnable gate at all is a hard
    stop.
+5. **A gate that is red only sometimes is found now.** When a gate takes more than a few minutes
+   or the suite has tests that depend on timing, run the baseline a second time. Green once and
+   red once is an unstable gate: name its failing test to the user before the approval, and set
+   `gates_at_once` (see `references/sizing.md`).
 
 ## Phase 2 — Decompose
 
@@ -233,16 +237,28 @@ Details in `references/execution.md` and `references/integration.md`.
    `{RUN} record --results {RUN_DIR}/workflow-result.json`, then `{RUN} status`. If `escapes` is
    not empty, an agent wrote into the user's checkout by mistake: tell the user which files (they
    are in the detail file each entry names) and leave them as they are.
-6. Parked workstreams: ask the user everything in one batch (each `needs_input` question, each
-   out-of-scope need, each integration conflict). Then `{RUN} resume --retry-failed`, launch the
-   Workflow again with the new arguments, and repeat from step 5. A refuted hard gate is never
-   waived without the user.
+6. Parked and failed workstreams: ask the user everything in one batch (each `needs_input`
+   question, each out-of-scope need, each integration conflict, each workstream whose attempts ran
+   out). Before you ask, read what each question rests on and settle what the plan, the code or a
+   default already answers; tell the user what you settled.
+   - **Do not let the rest of the run wait for the answer.** When workstreams that do not depend
+     on the stopped ones remain, run `{RUN} resume --retry-failed --hold <stopped ids>` and launch
+     the Workflow with those arguments first, then ask.
+   - An answer that changes the plan follows "Changing the plan during a run" in
+     `references/state-and-resume.md`: the change is made by a script, checked, and approved again.
+   - Then `{RUN} resume --retry-failed`, launch the Workflow again with the new arguments, and
+     repeat from step 5. A workstream whose attempts ran out starts again with the last
+     validator's findings.
+   A refuted hard gate is never waived without the user.
 
 ## Phase 8 — Close
 
-1. `{RUN} final-gate` in the background. It runs the full gate on the integration branch. If it is
-   red, run `{RUN} final-gate --bisect` and tell the user which workstream's commit turned it red.
-   Nothing is reverted; the user decides.
+1. `{RUN} final-gate` in the background. It runs the full gate on the integration branch. A red
+   gate is run once more before it counts as red; green on the rerun is reported as unstable. If
+   the gate is red, read the failing test in `final-gate.log` first, then run
+   `{RUN} final-gate --bisect` and tell the user which workstream's commit turned it red. Nothing
+   is reverted; the user decides. A later call at the same commit runs only the gates that are not
+   green yet.
 2. `{RUN} report`. Read `{RUN_DIR}/report.md`.
 3. `{RUN} cleanup`. It removes only worktrees that are merged, clean and unchanged since their
    merge. Everything else stays, and the report says where.
@@ -319,7 +335,7 @@ Speedup:       measured {agent-time / wall-clock}x; claimed {sequential estimate
 Final gate:    {pass | red at WS-n}
 Not merged:    {WS-n: why, and where its worktree is}
 Deviations:    {every departure from the plan, substitutions of model or engine}
-Flaky gates:   {gate ids accepted after one rerun}
+Flaky gates:   {gate ids accepted after one rerun, and where: at a check, at a merge or in the final gate}
 To take it:    git merge --ff-only swarm/{SLUG}/integration
 Left on disk:  {worktrees and branches that remain}
 Progress page: {link, private until shared | off (--no-tracker) | not created: why}

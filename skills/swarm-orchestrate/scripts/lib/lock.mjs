@@ -67,6 +67,52 @@ export async function withLockAsync(runDir, name, fn, opts = {}) {
   try { return await fn() } finally { rmSync(dir, { recursive: true, force: true }) }
 }
 
+// ---- Slots: a counting lock ---------------------------------------------------------------------
+// `count` directory locks named `<prefix>-0` … `<prefix>-<count-1>`. A caller holds one of them
+// (withSlotAsync) or every one of them (withAllSlotsAsync). `check` uses them to bound how many
+// gate runs load the machine at once, and to run a red gate again with nothing beside it.
+//
+// The wait has no timeout of its own: a slot whose owner process is gone is broken like any other
+// lock, and a live owner is bounded by its own gate timeout. SWARM_SLOT_POLL_MS shortens the poll
+// for tests.
+const slotPoll = () => Number(process.env.SWARM_SLOT_POLL_MS) || 200
+const pause = (ms) => new Promise((r) => setTimeout(r, ms))
+export const slotNames = (prefix, count) => Array.from({ length: Math.max(0, count) }, (_, i) => `${prefix}-${i}`)
+
+// withSlotAsync(runDir, prefix, count, fn) -> Promise of fn()'s value, holding any one slot.
+export async function withSlotAsync(runDir, prefix, count, fn) {
+  const names = slotNames(prefix, count)
+  if (!names.length) return fn()
+  const started = Date.now()
+  let held = null
+  while (held === null) {
+    for (const name of names) {
+      if (tryAcquire(lockDir(runDir, name), name, started, Infinity) === 'taken') { held = lockDir(runDir, name); break }
+    }
+    if (held === null) await pause(slotPoll())
+  }
+  try { return await fn() } finally { rmSync(held, { recursive: true, force: true }) }
+}
+
+// withAllSlotsAsync(runDir, prefix, count, fn) -> Promise of fn()'s value, holding every slot.
+// The slots are taken in index order and kept while it waits for the next one, so the callers
+// that hold one slot each drain out and no new one gets in ahead of it for long.
+export async function withAllSlotsAsync(runDir, prefix, count, fn) {
+  const names = slotNames(prefix, count)
+  const started = Date.now()
+  const held = []
+  try {
+    for (const name of names) {
+      const dir = lockDir(runDir, name)
+      while (tryAcquire(dir, name, started, Infinity) !== 'taken') await pause(slotPoll())
+      held.push(dir)
+    }
+    return await fn()
+  } finally {
+    for (const dir of held) rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 // Used by `resume`: clear locks left by processes that no longer exist. Returns the names broken.
 export function breakStaleLocks(runDir, names) {
   const broken = []

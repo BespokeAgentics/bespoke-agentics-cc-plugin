@@ -161,6 +161,8 @@ function schemaFor(limits) {
       limits: obj({
         build_attempts: int(), integrate_rounds: int(), max_failures: int(), batch: int(),
         checks_per_ws: int(), gate_timeout_seconds: int(),
+        // Both may be 0, and a plan written before they existed has neither.
+        gates_at_once: opt(int({ min: 0 })), check_reruns: opt(int({ min: 0 })),
       }),
     }),
     verdict: oneOf('swarm', 'sequential', 'blocked'),

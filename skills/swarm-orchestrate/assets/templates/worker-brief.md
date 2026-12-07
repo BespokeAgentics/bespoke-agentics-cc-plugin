@@ -45,7 +45,12 @@ Report it in `out_of_scope_needs` with the reason.
 4. **Check.** When the work is done, run `SWARM check --ws {{ID}}`. It proves you stayed inside
    your surface, commits your work and runs the gates.
    - Exit 0: it prints the checked `sha`. You are done; return it.
-   - Exit 1: read the file at `detail_path`, fix what it names, and run the check again.
+   - Exit 1: read the file at `detail_path`, fix what it names, and run the check again. A red
+     gate has already been run twice, the second time with no other gate beside it: it is not
+     red by chance. If the failing test is in code you did not change and may not touch, report it
+     in `out_of_scope_needs` and return `needs_input`; do not run the check again unchanged.
+   - Wait for the check to return before you answer. A check that is still running when your turn
+     ends is killed with it.
    - Exit 3 `checks_exhausted`: stop and return `needs_input` with what is still failing.
 
 ## Read first

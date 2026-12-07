@@ -74,9 +74,23 @@ count as its edits.
 | `post_merge_fast` | once per merge batch | `integrate` | the batch is green together; target under 3 minutes |
 | `final_full` | once, at the end | the orchestrator | the whole result is green; 3600 seconds per gate unless `final-gate --timeout-seconds` says otherwise |
 
+`final-gate` runs the gates of `final_full` one after another and stops at the first red one.
+
+- A red gate is run once more before it counts as red, as in the merge queue. Green on the rerun
+  is a `flaky_gate` event with `where: "final_full"`, and the next gate runs. `--no-rerun` turns
+  the rerun off. A gate that ran out of time is not run again.
+- Each gate that passes is written to `final-gate.json` with the commit it passed at. A later call
+  at the same commit runs only the gates that have no green result yet, so a call after a red
+  gate, or after the session that ran the first call ended, does not repeat the green gates.
+  `--all` runs every gate.
+- A new commit on the integration branch is a new question: nothing is skipped.
+
 A red full gate after a green run means something only the slow checks see. `final-gate --bisect`
 walks the linear history and names the first workstream commit at which it turns red. The user
 decides what happens next.
+
+Keep `final_full` free of gates that contain one another. When the browser gate installs the
+product before it drives it, a separate install gate proves nothing more and costs one more build.
 
 ## Hotspots at merge time
 

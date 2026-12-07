@@ -90,5 +90,9 @@ It runs each command in the project directory, records the exit code and the sec
   accepts that gate as red at base, and the human plan lists it under Risks.
 - **The seconds are the only measured numbers in the prediction.** Everything else in the sizing
   model is a prior until the project has run history.
+- **Run it twice when the gate is long or has timing tests.** A gate that is green once and red
+  once is unstable. Read which test failed and tell the user before the approval: every unstable
+  test is paid for by each workstream, as reruns and as builders that change code which was right.
+  Repairing those tests first is usually cheaper than running the swarm on them.
 - The baseline runs in the user's checkout, so uncommitted changes are part of what it measures.
   `baseline.json` records how many files were dirty; say so when you report it.

@@ -11,7 +11,9 @@ import { gatesFor, runCommand, runGates, slotEnv } from './lib/gates.mjs'
 import {
   ensureExclude, names, statusPorcelain, trailerCommits,
 } from './lib/git.mjs'
-import { breakStaleLocks, withLock, withLockAsync } from './lib/lock.mjs'
+import {
+  breakStaleLocks, slotNames, withAllSlotsAsync, withLock, withLockAsync, withSlotAsync,
+} from './lib/lock.mjs'
 import {
   allowed, covers, entriesOverlap, overlaps, ownersOf, partition, pathForm,
 } from './lib/own.mjs'
@@ -111,6 +113,51 @@ test('withLock runs the function, returns its value and releases', () => {
   assert.ok(!existsSync(join(dir, 'locks', 'a.lock')))
   assert.throws(() => withLock(dir, 'a', () => { throw new Error('boom') }), /boom/)
   assert.ok(!existsSync(join(dir, 'locks', 'a.lock')), 'released after a throw')
+})
+
+test('slots: at most `count` holders at once, withAllSlotsAsync runs with no other holder, and a count of 0 is no bound', async () => {
+  process.env.SWARM_SLOT_POLL_MS = '5'
+  const dir = tmp()
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+  let holders = 0
+  let most = 0
+  let alone = null
+  const one = async () => {
+    holders += 1
+    most = Math.max(most, holders)
+    await wait(25)
+    holders -= 1
+    return 'one'
+  }
+  const all = async () => {
+    alone = holders === 0
+    holders += 100
+    await wait(25)
+    holders -= 100
+    return 'all'
+  }
+  const out = await Promise.all([
+    ...[1, 2, 3, 4, 5].map(() => withSlotAsync(dir, 'gate-slot', 2, one)),
+    withAllSlotsAsync(dir, 'gate-slot', 2, all),
+    ...[6, 7].map(() => withSlotAsync(dir, 'gate-slot', 2, one)),
+  ])
+  assert.deepEqual([...new Set(out)].sort(), ['all', 'one'])
+  assert.equal(alone, true, 'nothing held a slot when the holder of all slots ran')
+  assert.ok(most <= 2, `at most 2 holders of one slot at once, saw ${most}`)
+  for (const name of slotNames('gate-slot', 2)) assert.ok(!existsSync(join(dir, 'locks', `${name}.lock`)), 'released')
+
+  // A slot whose owner process is gone is broken, like any lock.
+  const stale = join(dir, 'locks', 'gate-slot-0.lock')
+  mkdirSync(stale, { recursive: true })
+  writeFileSync(join(stale, 'owner.json'), JSON.stringify({ pid: 2 ** 22 + 12345, t: 0 }))
+  assert.equal(await withAllSlotsAsync(dir, 'gate-slot', 1, async () => 'took it'), 'took it')
+
+  // No slots: the function runs at once, and nothing is written.
+  const bare = tmp()
+  assert.equal(await withSlotAsync(bare, 'gate-slot', 0, async () => 'free'), 'free')
+  assert.equal(await withAllSlotsAsync(bare, 'gate-slot', 0, async () => 'free'), 'free')
+  assert.ok(!existsSync(join(bare, 'locks', 'gate-slot-0.lock')))
+  delete process.env.SWARM_SLOT_POLL_MS
 })
 
 test('a lock whose owner process is gone is broken; a live lock times out as a refusal', () => {

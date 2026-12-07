@@ -183,7 +183,10 @@ for (const ws of Array.isArray(input.workstreams) ? input.workstreams : []) {
     deferrals: 0,
     // What the next builder is told about the previous attempt. A resumed workstream whose
     // builder was cut off starts with the same note as one whose agent died.
-    feedback: ws.interrupted === true ? { type: 'died' } : null,
+    // A workstream that `resume --retry-failed` schedules again after its attempts ran out carries
+    // the last validator's findings: without them its new builder would repeat the old attempt.
+    feedback: ws.interrupted === true ? { type: 'died' }
+      : strings(ws.findings).length ? { type: 'findings', findings: strings(ws.findings), earlier: true } : null,
     findings: [], // the last findings, reported when attempts run out
     // Where a resumed run picks this workstream up (one use, then cleared): 'merge' goes straight
     // to the merge queue with `sha`, 'validate' skips the first builder.
@@ -245,7 +248,10 @@ function feedbackBlock(st) {
     const where = fb.detail_path || `the detail file that \`${CLI} status --ws ${st.id}\` names`
     return `\n\nFeedback on the previous attempt: rejected at merge (${fb.kind}): read ${where}, then follow the brief's section on being sent back.`
   }
-  return `\n\nThe validator failed the previous attempt. Its findings, verbatim:\n${fb.findings.map((f) => `- ${f}`).join('\n')}`
+  const lead = fb.earlier
+    ? 'In an earlier run of the scheduler this workstream used up its build attempts. The work of those attempts is in the worktree: inspect git status and git log first. The last validator\'s findings, verbatim:'
+    : 'The validator failed the previous attempt. Its findings, verbatim:'
+  return `\n\n${lead}\n${fb.findings.map((f) => `- ${f}`).join('\n')}`
 }
 
 function builderPrompt(st, n) {
